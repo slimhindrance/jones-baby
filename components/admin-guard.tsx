@@ -1,34 +1,28 @@
 "use client"
 
 import type React from "react"
-
 import { useEffect, useState } from "react"
-import { createClient } from "@/lib/supabase/client"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { Shield, ArrowLeft } from "lucide-react"
 import Link from "next/link"
-import type { User } from "@supabase/supabase-js"
 
 interface AdminGuardProps {
   children: React.ReactNode
-  user: User
 }
 
-export default function AdminGuard({ children, user }: AdminGuardProps) {
+export default function AdminGuard({ children }: AdminGuardProps) {
   const [isAdmin, setIsAdmin] = useState<boolean | null>(null)
   const [isLoading, setIsLoading] = useState(true)
 
   useEffect(() => {
     checkAdminStatus()
-  }, [user.id])
+  }, [])
 
   const checkAdminStatus = async () => {
     try {
-      const supabase = createClient()
-      const { data, error } = await supabase.from("admin_roles").select("id").eq("user_id", user.id).single()
-
-      setIsAdmin(!!data && !error)
+      const response = await fetch("/api/auth/check")
+      const data = await response.json()
+      setIsAdmin(data.isAdmin)
     } catch (error) {
       console.error("Error checking admin status:", error)
       setIsAdmin(false)
@@ -41,7 +35,7 @@ export default function AdminGuard({ children, user }: AdminGuardProps) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="text-center">
-          <Shield className="h-8 w-8 animate-pulse text-primary mx-auto mb-4" />
+          <div className="h-8 w-8 animate-pulse bg-primary mx-auto mb-4 rounded"></div>
           <p className="text-muted-foreground">Checking permissions...</p>
         </div>
       </div>
@@ -54,20 +48,16 @@ export default function AdminGuard({ children, user }: AdminGuardProps) {
         <Card className="max-w-md w-full">
           <CardHeader className="text-center">
             <div className="bg-destructive/10 p-3 rounded-full w-fit mx-auto mb-4">
-              <Shield className="h-8 w-8 text-destructive" />
+              <div className="h-8 w-8 bg-destructive rounded"></div>
             </div>
             <CardTitle className="font-serif">Access Denied</CardTitle>
             <CardDescription>
-              You don't have permission to access the admin dashboard. Please contact an administrator if you believe
-              this is an error.
+              You don't have permission to access the admin dashboard. Please log in as an administrator.
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <Link href="/">
-              <Button className="w-full">
-                <ArrowLeft className="h-4 w-4 mr-2" />
-                Back to Home
-              </Button>
+            <Link href="/admin/login">
+              <Button className="w-full">Admin Login</Button>
             </Link>
           </CardContent>
         </Card>
