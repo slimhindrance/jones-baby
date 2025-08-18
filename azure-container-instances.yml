@@ -1,0 +1,39 @@
+apiVersion: 2021-07-01
+location: eastus
+name: baby-raffle-app
+properties:
+  containers:
+  - name: baby-raffle-app
+    properties:
+      image: your-registry.azurecr.io/baby-raffle-app:latest
+      resources:
+        requests:
+          cpu: 1
+          memoryInGb: 2
+      ports:
+      - port: 3000
+        protocol: TCP
+      environmentVariables:
+      - name: NODE_ENV
+        value: production
+      - name: NEXT_PUBLIC_SUPABASE_URL
+        secureValue: your-supabase-url
+      - name: NEXT_PUBLIC_SUPABASE_ANON_KEY
+        secureValue: your-supabase-anon-key
+      - name: SUPABASE_SERVICE_ROLE_KEY
+        secureValue: your-supabase-service-role-key
+      - name: NEXT_PUBLIC_SITE_URL
+        value: https://your-domain.com
+      - name: NEXT_PUBLIC_DEV_SUPABASE_REDIRECT_URL
+        value: https://your-domain.com
+  osType: Linux
+  restartPolicy: Always
+  ipAddress:
+    type: Public
+    ports:
+    - protocol: tcp
+      port: 3000
+    dnsNameLabel: baby-raffle-app
+tags:
+  environment: production
+  project: baby-raffle
