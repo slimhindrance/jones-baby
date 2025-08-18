@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/client"
+import { v4 as crypto } from "uuid"
 
 export interface Couple {
   id: string
@@ -54,6 +55,25 @@ export interface Payment {
   created_at: string
 }
 
+export interface Receipt {
+  id: string
+  ticket_id: string
+  amount: number
+  payment_method: string
+  transaction_details?: any
+  created_at: string
+}
+
+export interface Ticket {
+  id: string
+  ticket_number: string
+  user_id: string
+  couple_id: string
+  total_amount: number
+  status: string
+  created_at: string
+}
+
 export async function getActiveCouples(): Promise<Couple[]> {
   const supabase = createClient()
 
@@ -97,7 +117,7 @@ export async function createUserProfile(userData: {
   const supabase = createClient()
 
   // Generate a UUID for the user profile
-  const userId = crypto.randomUUID()
+  const userId = crypto()
 
   const profileData = {
     id: userId,
@@ -112,6 +132,14 @@ export async function createUserProfile(userData: {
   }
 
   return data
+}
+
+export async function createUser(userData: {
+  display_name: string
+  phone?: string
+  venmo_username?: string
+}): Promise<UserProfile> {
+  return createUserProfile(userData)
 }
 
 export async function createBet(betData: {
@@ -242,4 +270,66 @@ export async function updatePaymentStatus(paymentId: string, status: string, tra
     console.error("Error updating payment status:", error)
     throw new Error(error.message)
   }
+}
+
+export async function createTicket(ticketData: {
+  user_id: string
+  couple_id: string
+  total_amount: number
+}): Promise<Ticket> {
+  const supabase = createClient()
+
+  // Generate a human-readable ticket number
+  const ticketNumber = `BR${Date.now().toString().slice(-6)}`
+
+  const fullTicketData = {
+    ...ticketData,
+    ticket_number: ticketNumber,
+    status: "active",
+  }
+
+  const { data, error } = await supabase.from("tickets").insert(fullTicketData).select().single()
+
+  if (error) {
+    console.error("Error creating ticket:", error)
+    throw new Error(error.message)
+  }
+
+  return data
+}
+
+export async function createReceipt(receiptData: {
+  ticket_id: string
+  amount: number
+  payment_method: string
+  transaction_details?: any
+}): Promise<Receipt> {
+  const supabase = createClient()
+
+  const { data, error } = await supabase.from("receipts").insert(receiptData).select().single()
+
+  if (error) {
+    console.error("Error creating receipt:", error)
+    throw new Error(error.message)
+  }
+
+  return data
+}
+
+export async function getUserTickets(userId: string, coupleId: string): Promise<Ticket[]> {
+  const supabase = createClient()
+
+  const { data, error } = await supabase
+    .from("tickets")
+    .select("*")
+    .eq("user_id", userId)
+    .eq("couple_id", coupleId)
+    .order("created_at", { ascending: false })
+
+  if (error) {
+    console.error("Error fetching user tickets:", error)
+    return []
+  }
+
+  return data || []
 }
