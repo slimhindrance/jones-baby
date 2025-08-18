@@ -1,6 +1,5 @@
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Baby, Users, Trophy, DollarSign } from "lucide-react"
 import ImageSlideshow from "@/components/image-slideshow"
 import Link from "next/link"
 
@@ -50,7 +49,7 @@ export default function Home() {
         <div className="container mx-auto px-4 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="bg-primary/10 p-2 rounded-full">
-              <Baby className="h-6 w-6 text-primary" />
+              <span className="text-lg">👶</span>
             </div>
             <h1 className="text-xl font-serif font-bold text-foreground">Baby Raffle</h1>
           </div>
@@ -84,7 +83,7 @@ export default function Home() {
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">Active Raffles</CardTitle>
-              <Users className="h-4 w-4 text-muted-foreground" />
+              <span className="text-sm">👥</span>
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">1</div>
@@ -95,7 +94,7 @@ export default function Home() {
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">Total Pot</CardTitle>
-              <DollarSign className="h-4 w-4 text-muted-foreground" />
+              <span className="text-sm">💰</span>
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">$245</div>
@@ -106,7 +105,7 @@ export default function Home() {
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">Participants</CardTitle>
-              <Trophy className="h-4 w-4 text-muted-foreground" />
+              <span className="text-sm">🏆</span>
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">12</div>
