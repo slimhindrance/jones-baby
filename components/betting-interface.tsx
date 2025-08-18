@@ -7,7 +7,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Baby, ArrowLeft, User } from "lucide-react"
 import Link from "next/link"
 import { toast } from "@/hooks/use-toast"
 import {
@@ -453,8 +452,8 @@ export default function BettingInterface() {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="text-center">
-          <Baby className="h-8 w-8 animate-pulse text-primary mx-auto mb-4" />
-          <p className="text-muted-foreground">Loading raffles...</p>
+          <span className="text-4xl animate-pulse">👶</span>
+          <p className="text-muted-foreground mt-4">Loading raffles...</p>
         </div>
       </div>
     )
@@ -464,8 +463,8 @@ export default function BettingInterface() {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="text-center">
-          <Baby className="h-8 w-8 text-muted-foreground mx-auto mb-4" />
-          <p className="text-muted-foreground">No active raffles found.</p>
+          <span className="text-4xl">👶</span>
+          <p className="text-muted-foreground mt-4">No active raffles found.</p>
         </div>
       </div>
     )
@@ -479,12 +478,11 @@ export default function BettingInterface() {
             <div className="flex items-center gap-3">
               <Link href="/">
                 <Button variant="ghost" size="sm">
-                  <ArrowLeft className="h-4 w-4 mr-2" />
-                  Back
+                  ← Back
                 </Button>
               </Link>
               <div className="bg-primary/10 p-2 rounded-full">
-                <Baby className="h-6 w-6 text-primary" />
+                <span className="text-xl">👶</span>
               </div>
               <h1 className="text-xl font-serif font-bold text-foreground">Baby Raffle - Get Started</h1>
             </div>
@@ -496,7 +494,7 @@ export default function BettingInterface() {
             <Card>
               <CardHeader className="text-center">
                 <div className="bg-primary/10 p-3 rounded-full w-fit mx-auto mb-4">
-                  <User className="h-8 w-8 text-primary" />
+                  <span className="text-2xl">👤</span>
                 </div>
                 <CardTitle className="font-serif text-2xl">Enter Your Information</CardTitle>
                 <CardDescription>

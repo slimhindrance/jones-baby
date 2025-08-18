@@ -3,7 +3,6 @@
 import { useState, useEffect } from "react"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { ChevronLeft, ChevronRight, Heart, Camera } from "lucide-react"
 import Image from "next/image"
 import type { CoupleImage } from "@/lib/images"
 
@@ -49,7 +48,7 @@ export default function ImageSlideshow({
       <Card className="w-full max-w-2xl mx-auto">
         <CardContent className="flex flex-col items-center justify-center py-16">
           <div className="bg-muted/50 p-6 rounded-full mb-4">
-            <Camera className="h-12 w-12 text-muted-foreground" />
+            <span className="text-4xl">📷</span>
           </div>
           <h3 className="text-lg font-serif font-semibold mb-2">No Photos Yet</h3>
           <p className="text-muted-foreground text-center">
@@ -85,7 +84,7 @@ export default function ImageSlideshow({
                   className="absolute left-4 top-1/2 -translate-y-1/2 bg-background/80 hover:bg-background/90"
                   onClick={goToPrevious}
                 >
-                  <ChevronLeft className="h-4 w-4" />
+                  <span>←</span>
                 </Button>
                 <Button
                   variant="secondary"
@@ -93,7 +92,7 @@ export default function ImageSlideshow({
                   className="absolute right-4 top-1/2 -translate-y-1/2 bg-background/80 hover:bg-background/90"
                   onClick={goToNext}
                 >
-                  <ChevronRight className="h-4 w-4" />
+                  <span>→</span>
                 </Button>
               </>
             )}
@@ -117,7 +116,7 @@ export default function ImageSlideshow({
           {coupleName && (
             <div className="absolute top-4 left-4 bg-background/80 px-4 py-2 rounded-full">
               <div className="flex items-center gap-2">
-                <Heart className="h-4 w-4 text-primary" />
+                <span>💕</span>
                 <span className="font-serif font-medium">{coupleName}</span>
               </div>
             </div>
