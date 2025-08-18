@@ -16,10 +16,36 @@ export async function GET() {
     // Get total participants (unique tickets)
     const participantsResult = db
       .prepare(`
-      SELECT COUNT(DISTINCT contact_email) as total_participants
+      SELECT COUNT(DISTINCT contact_email) as participants
       FROM tickets
     `)
-      .get() as { total_participants: number }
+      .get() as { participants: number }
+
+    // Get total tickets
+    const ticketsResult = db
+      .prepare(`
+      SELECT COUNT(*) as total_tickets
+      FROM tickets
+    `)
+      .get() as { total_tickets: number }
+
+    // Get pending payments count
+    const pendingResult = db
+      .prepare(`
+      SELECT COUNT(*) as pending_payments
+      FROM tickets
+      WHERE is_paid = 0
+    `)
+      .get() as { pending_payments: number }
+
+    // Get approved payments count
+    const approvedResult = db
+      .prepare(`
+      SELECT COUNT(*) as approved_payments
+      FROM tickets
+      WHERE is_paid = 1
+    `)
+      .get() as { approved_payments: number }
 
     // Get total raised (from approved payments only)
     const raisedResult = db
@@ -39,7 +65,10 @@ export async function GET() {
       .get() as { total_bets: number }
 
     const stats = {
-      total_participants: participantsResult.total_participants,
+      participants: participantsResult.participants,
+      total_tickets: ticketsResult.total_tickets,
+      pending_payments: pendingResult.pending_payments,
+      approved_payments: approvedResult.approved_payments,
       total_raised: raisedResult.total_raised,
       total_bets: betsResult.total_bets,
     }

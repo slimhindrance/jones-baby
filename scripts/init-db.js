@@ -33,5 +33,32 @@ statements.forEach((statement) => {
   }
 })
 
+// Seed with environment variables if provided
+const coupleNames = `${process.env.COUPLE_NAME_1 || "Partner 1"} & ${process.env.COUPLE_NAME_2 || "Partner 2"}`
+const expectedDueDate = process.env.EXPECTED_DUE_DATE || null
+const adminVenmo = process.env.ADMIN_VENMO || "@admin-venmo"
+
+try {
+  // Update app config with environment variables
+  const updateConfig = db.prepare(`
+    UPDATE app_config 
+    SET couple_names = ?, 
+        expected_due_date = ?, 
+        admin_venmo_username = ?,
+        admin_venmo_link = ?,
+        updated_at = CURRENT_TIMESTAMP
+    WHERE id = 1
+  `)
+
+  updateConfig.run(coupleNames, expectedDueDate, adminVenmo, `https://venmo.com/${adminVenmo.replace("@", "")}`)
+
+  console.log("Database seeded with environment variables:")
+  console.log(`- Couple: ${coupleNames}`)
+  console.log(`- Due Date: ${expectedDueDate}`)
+  console.log(`- Venmo: ${adminVenmo}`)
+} catch (error) {
+  console.error("Error seeding database:", error)
+}
+
 console.log("Database initialized successfully!")
 db.close()

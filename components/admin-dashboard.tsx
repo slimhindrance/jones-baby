@@ -54,13 +54,11 @@ export default function AdminDashboard({ adminSession }: AdminDashboardProps) {
     try {
       setIsLoading(true)
 
-      // Load app configuration
-      const configResponse = await fetch("/api/admin/config")
+      const configResponse = await fetch("/api/config")
       const configData = await configResponse.json()
       setAppConfig(configData)
 
-      // Load dashboard statistics
-      const statsResponse = await fetch("/api/admin/stats")
+      const statsResponse = await fetch("/api/stats")
       const statsData = await statsResponse.json()
       setStats(statsData)
     } catch (error) {
