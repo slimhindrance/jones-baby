@@ -76,3 +76,7 @@ export async function requireAdmin(): Promise<AdminSession> {
 export function validateAdminCredentials(username: string, password: string): boolean {
   return username === ADMIN_USERNAME && password === ADMIN_PASSWORD
 }
+
+export function verifyAdminToken(token: string): AdminSession | null {
+  return verifySessionToken(token)
+}

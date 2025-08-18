@@ -9,16 +9,6 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import Link from "next/link"
 import { toast } from "@/hooks/use-toast"
-import {
-  getActiveCouples,
-  getBetCategories,
-  createUser,
-  createTicket,
-  createBet,
-  createReceipt,
-  getUserTickets,
-  getFundraisingProgress,
-} from "@/lib/database"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import PaymentModal from "@/components/payment-modal"
 import RulesModal from "@/components/rules-modal"
@@ -101,20 +91,20 @@ export default function BettingInterface() {
     try {
       setIsLoading(true)
 
-      // Load active couples
-      const couples = await getActiveCouples()
-      if (couples.length > 0) {
-        const couple = couples[0] // Use first active couple
-        setSelectedCouple(couple)
+      const configResponse = await fetch("/api/config")
+      const config = await configResponse.json()
 
-        // Load bet categories for this couple
-        const categories = await getBetCategories(couple.id)
+      if (config.couple) {
+        setSelectedCouple(config.couple)
+
+        const categoriesResponse = await fetch(`/api/bet-categories?coupleId=${config.couple.id}`)
+        const categories = await categoriesResponse.json()
         setBetCategories(categories)
 
-        // Load fundraising progress
-        const progress = await getFundraisingProgress(couple.id)
-        setTotalPot(progress.total_raised)
-        setTotalParticipants(progress.participant_count)
+        const statsResponse = await fetch("/api/stats")
+        const stats = await statsResponse.json()
+        setTotalPot(stats.total_raised || 0)
+        setTotalParticipants(stats.participant_count || 0)
       }
     } catch (error) {
       console.error("Error loading initial data:", error)
@@ -132,12 +122,14 @@ export default function BettingInterface() {
     try {
       if (!selectedCouple) return
 
-      const tickets = await getUserTickets(email, selectedCouple.id)
+      const response = await fetch(`/api/user-tickets?email=${encodeURIComponent(email)}&coupleId=${selectedCouple.id}`)
+      const tickets = await response.json()
+
       const bets: UserBet[] = []
       const payments: Payment[] = []
 
-      tickets.forEach((ticket) => {
-        ticket.bets?.forEach((bet) => {
+      tickets.forEach((ticket: any) => {
+        ticket.bets?.forEach((bet: any) => {
           const category = betCategories.find((cat) => cat.id === bet.category_id)
           if (category) {
             bets.push({
@@ -184,7 +176,6 @@ export default function BettingInterface() {
   }
 
   const getWinnerInfo = (categoryId: string) => {
-    // This would be populated by your FastAPI backend when results are available
     const mockResults: Record<string, any> = {
       "3": { result: "Girl", winner_count: 12, total_pot: 180 },
       "1": { result: "7.2", winner_count: 1, total_pot: 340 },
@@ -204,42 +195,33 @@ export default function BettingInterface() {
 
     setIsPlacingBet(true)
     try {
-      const user = await createUser({
-        display_name: contactInfo.name,
-        email: contactInfo.email,
-        phone: contactInfo.phone,
+      const response = await fetch("/api/place-bet", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          contactInfo,
+          coupleId: selectedCouple?.id,
+          categoryId,
+          betValue,
+          amount,
+        }),
       })
 
-      // Create ticket with correct field names
-      const ticket = await createTicket({
-        contact_name: contactInfo.name, // Using contact fields instead of user_id
-        contact_email: contactInfo.email,
-        contact_phone: contactInfo.phone,
-        couple_id: selectedCouple.id,
-        total_amount: amount,
-        total_bets: 1,
-      })
+      if (!response.ok) {
+        throw new Error("Failed to place bet")
+      }
 
-      // Create bet with correct field names
-      const bet = await createBet({
-        couple_id: selectedCouple.id,
-        category_id: categoryId,
-        bet_value: betValue,
-        amount: amount,
-        ticket_id: ticket.ticket_id, // Using ticket_id from response
-        contact_name: contactInfo.name,
-        contact_email: contactInfo.email,
-        contact_phone: contactInfo.phone,
-      })
+      const result = await response.json()
 
-      // Update local state
       const category = betCategories.find((cat) => cat.id === categoryId)!
       const newBet: UserBet = {
-        id: bet.id,
+        id: result.bet.id,
         category,
         bet_value: betValue,
         amount: amount,
-        ticket_id: ticket.ticket_id,
+        ticket_id: result.ticket.ticket_id,
       }
 
       setUserBets((prev) => [...prev, newBet])
@@ -247,14 +229,14 @@ export default function BettingInterface() {
         isOpen: true,
         betDetails: {
           ...newBet,
-          ticketId: ticket.ticket_id,
+          ticketId: result.ticket.ticket_id,
         },
       })
 
-      // Refresh fundraising progress
-      const progress = await getFundraisingProgress(selectedCouple.id)
-      setTotalPot(progress.total_raised)
-      setTotalParticipants(progress.participant_count)
+      const statsResponse = await fetch("/api/stats")
+      const stats = await statsResponse.json()
+      setTotalPot(stats.total_raised || 0)
+      setTotalParticipants(stats.participant_count || 0)
     } catch (error) {
       console.error("Error placing bet:", error)
       toast({
@@ -267,34 +249,40 @@ export default function BettingInterface() {
     }
   }
 
-  const getUserBetForCategory = (categoryId: string) => {
-    return userBets.find((bet) => bet.category.id === categoryId)
-  }
-
   const handlePaymentSubmit = async (transactionId: string) => {
-    // Create receipt record
     try {
-      if (paymentModal.betDetails?.ticket_id) {
-        await createReceipt({
-          ticket_id: paymentModal.betDetails.ticket_id,
-          amount: paymentModal.betDetails.amount,
-          payment_method: "venmo",
-          transaction_details: { venmo_transaction_id: transactionId },
+      if (paymentModal.betDetails?.ticketId) {
+        const response = await fetch("/api/create-receipt", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            ticketId: paymentModal.betDetails.ticketId,
+            amount: paymentModal.betDetails.amount,
+            transactionId,
+          }),
         })
 
-        const newPayment: Payment = {
-          id: `payment_${Date.now()}`,
-          bet: paymentModal.betDetails,
-          amount: paymentModal.betDetails.amount,
-          created_at: new Date().toISOString(),
-          status: "completed",
-          transaction_id: transactionId,
+        if (response.ok) {
+          const newPayment: Payment = {
+            id: `payment_${Date.now()}`,
+            bet: paymentModal.betDetails,
+            amount: paymentModal.betDetails.amount,
+            created_at: new Date().toISOString(),
+            status: "completed",
+            transaction_id: transactionId,
+          }
+          setUserPayments((prev) => [...prev, newPayment])
         }
-        setUserPayments((prev) => [...prev, newPayment])
       }
     } catch (error) {
       console.error("Error creating receipt:", error)
     }
+  }
+
+  const getUserBetForCategory = (categoryId: string) => {
+    return userBets.find((bet) => bet.category.id === categoryId)
   }
 
   const BetCard = ({
@@ -322,7 +310,7 @@ export default function BettingInterface() {
         })
         return
       }
-      onPlaceBet(category.id, betValue, betAmount) // Use fixed bet amount
+      onPlaceBet(category.id, betValue, betAmount)
     }
 
     const getDifficultyColor = (type: string) => {
@@ -482,7 +470,7 @@ export default function BettingInterface() {
                 </Button>
               </Link>
               <div className="bg-primary/10 p-2 rounded-full">
-                <span className="text-xl">👶</span>
+                <span className="text-xl">👤</span>
               </div>
               <h1 className="text-xl font-serif font-bold text-foreground">Baby Raffle - Get Started</h1>
             </div>

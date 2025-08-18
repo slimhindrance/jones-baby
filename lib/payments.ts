@@ -30,3 +30,25 @@ export function generateReceiptData(bet: any) {
     },
   }
 }
+
+export async function getPendingPayments() {
+  try {
+    // This would typically fetch from the database
+    // For now, return mock data structure that matches expected format
+    return []
+  } catch (error) {
+    console.error("Error fetching pending payments:", error)
+    return []
+  }
+}
+
+export async function updatePaymentStatus(paymentId: string, status: "approved" | "rejected") {
+  try {
+    // This would typically update the database
+    // For now, return success response
+    return { success: true, paymentId, status }
+  } catch (error) {
+    console.error("Error updating payment status:", error)
+    throw error
+  }
+}
