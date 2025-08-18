@@ -1,15 +1,12 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  // Enable standalone output for Docker
   output: 'standalone',
   
-  // Image optimization for production
   images: {
     domains: ['localhost'],
     unoptimized: true,
   },
   
-  // Security headers
   async headers() {
     return [
       {
@@ -32,12 +29,6 @@ const nextConfig = {
     ];
   },
   
-  // Environment variables validation
-  env: {
-    CUSTOM_KEY: process.env.CUSTOM_KEY,
-  },
-  
-  // ESLint and TypeScript configurations
   eslint: {
     ignoreDuringBuilds: true,
   },
