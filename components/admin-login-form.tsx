@@ -1,13 +1,12 @@
 "use client"
 
-import { useActionState } from "react"
+import { useState } from "react"
 import { useFormStatus } from "react-dom"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { useRouter } from "next/navigation"
 import { useEffect } from "react"
-import { adminSignIn } from "@/lib/actions"
 
 function SubmitButton() {
   const { pending } = useFormStatus()
@@ -25,13 +24,42 @@ function SubmitButton() {
 
 export default function AdminLoginForm() {
   const router = useRouter()
-  const [state, formAction] = useActionState(adminSignIn, null)
+  const [state, setState] = useState<{ error?: string; success?: boolean } | null>(null)
+  const [isLoading, setIsLoading] = useState(false)
 
   useEffect(() => {
     if (state?.success) {
       router.push("/admin")
     }
   }, [state, router])
+
+  const handleSubmit = async (formData: FormData) => {
+    setIsLoading(true)
+    setState(null)
+
+    try {
+      const response = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          username: formData.get("username"),
+          password: formData.get("password"),
+        }),
+      })
+
+      const result = await response.json()
+
+      if (result.success) {
+        setState({ success: true })
+      } else {
+        setState({ error: result.error || "Login failed" })
+      }
+    } catch (error) {
+      setState({ error: "Network error occurred" })
+    } finally {
+      setIsLoading(false)
+    }
+  }
 
   return (
     <Card className="w-full max-w-md mx-auto">
@@ -48,7 +76,7 @@ export default function AdminLoginForm() {
       </CardHeader>
 
       <CardContent>
-        <form action={formAction} className="space-y-4">
+        <form action={handleSubmit} className="space-y-4">
           {state?.error && (
             <div className="bg-destructive/10 border border-destructive/20 text-destructive px-4 py-3 rounded-lg text-sm">
               {state.error}
@@ -65,6 +93,7 @@ export default function AdminLoginForm() {
               type="text"
               placeholder="admin username"
               required
+              disabled={isLoading}
               className="bg-background border-border"
             />
           </div>
@@ -73,7 +102,14 @@ export default function AdminLoginForm() {
             <label htmlFor="password" className="block text-sm font-medium text-foreground">
               Password
             </label>
-            <Input id="password" name="password" type="password" required className="bg-background border-border" />
+            <Input
+              id="password"
+              name="password"
+              type="password"
+              required
+              disabled={isLoading}
+              className="bg-background border-border"
+            />
           </div>
 
           <SubmitButton />

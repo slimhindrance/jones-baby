@@ -80,3 +80,7 @@ export function validateAdminCredentials(username: string, password: string): bo
 export function verifyAdminToken(token: string): AdminSession | null {
   return verifySessionToken(token)
 }
+
+export function signAdminToken(data: { username: string }): string {
+  return createSessionToken(data.username)
+}
