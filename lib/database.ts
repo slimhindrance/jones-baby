@@ -26,6 +26,7 @@ export interface BetCategory {
 export interface UserProfile {
   id: string
   display_name?: string
+  email?: string // Added missing email field from actual schema
   phone?: string
   venmo_username?: string
   created_at: string
@@ -40,6 +41,10 @@ export interface Bet {
   bet_value: any
   amount: number
   status: string
+  ticket_id?: string // Added ticket_id field from actual schema
+  contact_name?: string // Added contact fields from actual schema
+  contact_email?: string
+  contact_phone?: string
   created_at: string
 }
 
@@ -59,19 +64,27 @@ export interface Receipt {
   id: string
   ticket_id: string
   amount: number
-  payment_method: string
-  transaction_details?: any
+  receipt_number?: string // Added receipt_number field from actual schema
+  contact_name?: string // Added contact fields from actual schema
+  contact_email?: string
+  venmo_username?: string
+  transaction_id?: string
+  payment_id?: string // Added payment_id field from actual schema
   created_at: string
 }
 
 export interface Ticket {
   id: string
-  ticket_number: string
-  user_id: string
+  ticket_id: string // Changed from ticket_number to ticket_id to match schema
+  contact_name?: string // Added contact fields from actual schema
+  contact_email?: string
+  contact_phone?: string
   couple_id: string
   total_amount: number
+  total_bets?: number // Added total_bets field from actual schema
   status: string
   created_at: string
+  updated_at?: string
 }
 
 export async function getActiveCouples(): Promise<Couple[]> {
@@ -111,6 +124,7 @@ export async function getBetCategories(coupleId: string): Promise<BetCategory[]>
 
 export async function createUserProfile(userData: {
   display_name: string
+  email: string // Added required email field
   phone?: string
   venmo_username?: string
 }): Promise<UserProfile> {
@@ -136,6 +150,7 @@ export async function createUserProfile(userData: {
 
 export async function createUser(userData: {
   display_name: string
+  email: string // Added required email field
   phone?: string
   venmo_username?: string
 }): Promise<UserProfile> {
@@ -273,18 +288,21 @@ export async function updatePaymentStatus(paymentId: string, status: string, tra
 }
 
 export async function createTicket(ticketData: {
-  user_id: string
+  contact_name: string // Updated to use contact fields instead of user_id
+  contact_email: string
+  contact_phone?: string
   couple_id: string
   total_amount: number
+  total_bets?: number
 }): Promise<Ticket> {
   const supabase = createClient()
 
-  // Generate a human-readable ticket number
-  const ticketNumber = `BR${Date.now().toString().slice(-6)}`
+  // Generate a human-readable ticket ID
+  const ticketId = `BR${Date.now().toString().slice(-6)}`
 
   const fullTicketData = {
     ...ticketData,
-    ticket_number: ticketNumber,
+    ticket_id: ticketId, // Changed from ticket_number to ticket_id
     status: "active",
   }
 
@@ -301,12 +319,23 @@ export async function createTicket(ticketData: {
 export async function createReceipt(receiptData: {
   ticket_id: string
   amount: number
-  payment_method: string
-  transaction_details?: any
+  contact_name?: string // Added contact fields from actual schema
+  contact_email?: string
+  venmo_username?: string
+  transaction_id?: string
+  payment_id?: string
 }): Promise<Receipt> {
   const supabase = createClient()
 
-  const { data, error } = await supabase.from("receipts").insert(receiptData).select().single()
+  // Generate receipt number
+  const receiptNumber = `REC${Date.now().toString().slice(-8)}`
+
+  const fullReceiptData = {
+    ...receiptData,
+    receipt_number: receiptNumber, // Added receipt number generation
+  }
+
+  const { data, error } = await supabase.from("receipts").insert(fullReceiptData).select().single()
 
   if (error) {
     console.error("Error creating receipt:", error)
@@ -316,13 +345,14 @@ export async function createReceipt(receiptData: {
   return data
 }
 
-export async function getUserTickets(userId: string, coupleId: string): Promise<Ticket[]> {
+export async function getUserTickets(contactEmail: string, coupleId: string): Promise<Ticket[]> {
+  // Changed from userId to contactEmail
   const supabase = createClient()
 
   const { data, error } = await supabase
     .from("tickets")
     .select("*")
-    .eq("user_id", userId)
+    .eq("contact_email", contactEmail) // Changed from user_id to contact_email
     .eq("couple_id", coupleId)
     .order("created_at", { ascending: false })
 
