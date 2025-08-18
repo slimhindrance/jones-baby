@@ -1,7 +1,7 @@
 "use client"
 
 import type React from "react"
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -11,254 +11,91 @@ import { Label } from "@/components/ui/label"
 import { Baby, ArrowLeft, Trophy, Receipt, CreditCard, User, Crown, DollarSign, Star, Gift } from "lucide-react"
 import Link from "next/link"
 import { toast } from "@/hooks/use-toast"
-
-// ... existing interfaces ...
-
-interface Couple {
-  id: string
-  name: string
-  description?: string
-  due_date: string
-  is_active: boolean
-  created_at: string
-  venmo_handle?: string
-  fundraising_goal?: number
-}
-
-interface BetCategory {
-  id: string
-  name: string
-  description: string
-  type: "multiple_choice" | "range" | "exact_date" | "exact_time" | "exact_number"
-  options?: string[]
-  min_value?: number
-  max_value?: number
-  entry_fee: number
-  payout_multiplier: number
-  popularity: number
-}
-
-interface UserBet {
-  id: string
-  category: BetCategory
-  bet_value: any
-  amount: number
-}
-
-interface Payment {
-  id: string
-  bet?: UserBet
-  amount: number
-  created_at: string
-  status: "completed" | "pending" | "failed"
-  transaction_id?: string
-}
-
-// ... existing interfaces ...
-
-const mockCouple: Couple = {
-  id: "1",
-  name: "Sarah & Mike Johnson",
-  description: "Expecting our first little bundle of joy!",
-  due_date: "2024-03-15",
-  is_active: true,
-  created_at: new Date().toISOString(),
-  venmo_handle: "@SarahMike-BabyRaffle",
-  fundraising_goal: 2500,
-}
-
-const mockBetCategories: BetCategory[] = [
-  // Classic Categories
-  {
-    id: "1",
-    name: "Birth Weight",
-    description: "Guess the baby's birth weight in pounds and ounces",
-    type: "range",
-    min_value: 4,
-    max_value: 12,
-    entry_fee: 10,
-    payout_multiplier: 2.5,
-    popularity: 95,
-  },
-  {
-    id: "2",
-    name: "Birth Date",
-    description: "Predict the exact birth date",
-    type: "exact_date",
-    entry_fee: 15,
-    payout_multiplier: 5.0,
-    popularity: 88,
-  },
-  {
-    id: "3",
-    name: "Gender",
-    description: "Boy or Girl?",
-    type: "multiple_choice",
-    options: ["Boy", "Girl"],
-    entry_fee: 5,
-    payout_multiplier: 1.8,
-    popularity: 100,
-  },
-  {
-    id: "4",
-    name: "Birth Time",
-    description: "Guess the time of birth (within 30 minutes wins)",
-    type: "exact_time",
-    entry_fee: 12,
-    payout_multiplier: 4.0,
-    popularity: 75,
-  },
-
-  // Fun & Obscure Categories
-  {
-    id: "5",
-    name: "First Word",
-    description: "What will baby's first recognizable word be?",
-    type: "multiple_choice",
-    options: ["Mama", "Dada", "Hi", "No", "More", "Up", "Other"],
-    entry_fee: 8,
-    payout_multiplier: 3.5,
-    popularity: 65,
-  },
-  {
-    id: "6",
-    name: "Hair Situation",
-    description: "How much hair will baby have at birth?",
-    type: "multiple_choice",
-    options: ["Completely Bald", "Light Fuzz", "Some Hair", "Full Head of Hair", "Needs a Haircut"],
-    entry_fee: 6,
-    payout_multiplier: 2.8,
-    popularity: 82,
-  },
-  {
-    id: "7",
-    name: "Birth Day of Week",
-    description: "What day of the week will baby arrive?",
-    type: "multiple_choice",
-    options: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
-    entry_fee: 7,
-    payout_multiplier: 6.5,
-    popularity: 70,
-  },
-  {
-    id: "8",
-    name: "Length at Birth",
-    description: "Baby's length in inches",
-    type: "range",
-    min_value: 16,
-    max_value: 24,
-    entry_fee: 9,
-    payout_multiplier: 3.0,
-    popularity: 60,
-  },
-  {
-    id: "9",
-    name: "Eye Color at 6 Months",
-    description: "What color will baby's eyes be at 6 months?",
-    type: "multiple_choice",
-    options: ["Blue", "Brown", "Green", "Hazel", "Gray"],
-    entry_fee: 8,
-    payout_multiplier: 3.2,
-    popularity: 78,
-  },
-  {
-    id: "10",
-    name: "Hospital Stay Duration",
-    description: "How many nights will they stay in the hospital?",
-    type: "exact_number",
-    min_value: 1,
-    max_value: 7,
-    entry_fee: 10,
-    payout_multiplier: 4.5,
-    popularity: 45,
-  },
-  {
-    id: "11",
-    name: "Birth Month Zodiac",
-    description: "Which zodiac sign will baby be born under?",
-    type: "multiple_choice",
-    options: [
-      "Aquarius",
-      "Pisces",
-      "Aries",
-      "Taurus",
-      "Gemini",
-      "Cancer",
-      "Leo",
-      "Virgo",
-      "Libra",
-      "Scorpio",
-      "Sagittarius",
-      "Capricorn",
-    ],
-    entry_fee: 5,
-    payout_multiplier: 11.0,
-    popularity: 55,
-  },
-  {
-    id: "12",
-    name: "Crying Style",
-    description: "How will baby typically cry?",
-    type: "multiple_choice",
-    options: ["Loud & Dramatic", "Soft Whimpers", "Short Bursts", "Long Wails", "Rarely Cries"],
-    entry_fee: 6,
-    payout_multiplier: 4.2,
-    popularity: 38,
-  },
-  {
-    id: "13",
-    name: "Sleep Pattern",
-    description: "Baby's sleep style in first month?",
-    type: "multiple_choice",
-    options: ["Night Owl", "Early Bird", "Cat Napper", "Deep Sleeper", "Unpredictable"],
-    entry_fee: 7,
-    payout_multiplier: 3.8,
-    popularity: 42,
-  },
-  {
-    id: "14",
-    name: "Umbilical Cord Wraps",
-    description: "How many times will the cord be wrapped around baby?",
-    type: "exact_number",
-    min_value: 0,
-    max_value: 3,
-    entry_fee: 12,
-    payout_multiplier: 5.5,
-    popularity: 25,
-  },
-  {
-    id: "15",
-    name: "First Smile Age",
-    description: "At what age (in weeks) will baby first smile?",
-    type: "exact_number",
-    min_value: 2,
-    max_value: 12,
-    entry_fee: 8,
-    payout_multiplier: 4.8,
-    popularity: 52,
-  },
-]
+import {
+  getActiveCouples,
+  getBetCategories,
+  createBetWithContact,
+  getBetByTicketId,
+  createPayment,
+  getBettingStats,
+  type Couple,
+  type BetCategory,
+  type UserBet,
+  type Payment,
+  type ContactInfo,
+} from "@/lib/database"
 
 export default function BettingInterface() {
-  // ... existing state ...
-  const [selectedCouple] = useState<Couple>(mockCouple)
-  const [betCategories] = useState<BetCategory[]>(mockBetCategories)
+  const [couples, setCouples] = useState<Couple[]>([])
+  const [selectedCouple, setSelectedCouple] = useState<Couple | null>(null)
+  const [betCategories, setBetCategories] = useState<BetCategory[]>([])
   const [userBets, setUserBets] = useState<UserBet[]>([])
   const [userPayments, setUserPayments] = useState<Payment[]>([])
-  const [totalPot] = useState<number>(1847) // Increased total pot to show more engagement
-  const [totalParticipants] = useState<number>(23) // Added participant count
+  const [bettingStats, setBettingStats] = useState({ totalPot: 0, totalBets: 0, uniqueParticipants: 0 })
   const [isLoading, setIsLoading] = useState(true)
   const [isPlacingBet, setIsPlacingBet] = useState(false)
-  const [showRules, setShowRules] = useState(false) // Added rules modal state
-  const [showContactForm, setShowContactForm] = useState(true) // Added contact form state
-  const [hasSubmittedContact, setHasSubmittedContact] = useState(false) // Added contact submission state
-  const [contactInfo, setContactInfo] = useState({ name: "", email: "", phone: "" }) // Added contact info state
-  const [paymentModal, setPaymentModal] = useState({ isOpen: false, betDetails: null }) // Added payment modal state
-  const [receiptModal, setReceiptModal] = useState({ isOpen: false, payment: null }) // Added receipt modal state
+  const [showRules, setShowRules] = useState(false)
+  const [showContactForm, setShowContactForm] = useState(true)
+  const [hasSubmittedContact, setHasSubmittedContact] = useState(false)
+  const [contactInfo, setContactInfo] = useState({ name: "", email: "", phone: "", ticketId: "" })
+  const [paymentModal, setPaymentModal] = useState<{ isOpen: boolean; betDetails: any }>({
+    isOpen: false,
+    betDetails: null,
+  })
+  const [receiptModal, setReceiptModal] = useState<{ isOpen: boolean; payment: any }>({ isOpen: false, payment: null })
 
-  // ... existing contact info state ...
+  useEffect(() => {
+    const loadData = async () => {
+      try {
+        setIsLoading(true)
 
-  // ... existing useEffect and handlers ...
+        // Load active couples
+        const couplesData = await getActiveCouples()
+        setCouples(couplesData)
+
+        if (couplesData.length > 0) {
+          const firstCouple = couplesData[0]
+          setSelectedCouple(firstCouple)
+
+          // Load bet categories for the first couple
+          const categoriesData = await getBetCategories(firstCouple.id)
+          setBetCategories(categoriesData)
+
+          // Load betting stats
+          const stats = await getBettingStats(firstCouple.id)
+          setBettingStats(stats)
+        }
+      } catch (error) {
+        console.error("Error loading data:", error)
+        toast({
+          title: "Error Loading Data",
+          description: "Failed to load raffle data. Please try again.",
+          variant: "destructive",
+        })
+      } finally {
+        setIsLoading(false)
+      }
+    }
+
+    loadData()
+  }, [])
+
+  useEffect(() => {
+    const loadUserBets = async () => {
+      if (hasSubmittedContact && contactInfo.ticketId) {
+        try {
+          const bet = await getBetByTicketId(contactInfo.ticketId)
+          if (bet) {
+            setUserBets([bet])
+          }
+        } catch (error) {
+          console.error("Error loading user bets:", error)
+        }
+      }
+    }
+
+    loadUserBets()
+  }, [hasSubmittedContact, contactInfo.ticketId])
 
   const getWinnerInfo = (categoryId: string) => {
     // This would be populated by your FastAPI backend when results are available
@@ -281,9 +118,9 @@ export default function BettingInterface() {
     isPlacingBet: boolean
   }) => {
     const [betValue, setBetValue] = useState<any>("")
-    const [customAmount, setCustomAmount] = useState<number>(category.entry_fee)
+    const [customAmount, setCustomAmount] = useState<number>(category.bet_amount)
     const winnerInfo = getWinnerInfo(category.id)
-    const potentialWinnings = customAmount * category.payout_multiplier
+    const potentialWinnings = customAmount * category.multiplier
 
     const handleSubmit = (e: React.FormEvent) => {
       e.preventDefault()
@@ -320,6 +157,10 @@ export default function BettingInterface() {
                 <span className="text-sm text-muted-foreground">Amount:</span>
                 <span className="font-medium">${userBet.amount}</span>
               </div>
+              <div className="flex justify-between">
+                <span className="text-sm text-muted-foreground">Ticket ID:</span>
+                <span className="font-mono text-xs">{userBet.ticket_id}</span>
+              </div>
               {isWinner && (
                 <div className="flex justify-between">
                   <span className="text-sm text-muted-foreground">Winnings:</span>
@@ -347,23 +188,22 @@ export default function BettingInterface() {
             <span>{category.name}</span>
             <div className="flex items-center gap-1">
               <Star className="h-4 w-4 text-yellow-500" />
-              <span className="text-sm text-muted-foreground">{category.popularity}%</span>
+              <span className="text-sm text-muted-foreground">{category.popularity_score}%</span>
             </div>
           </CardTitle>
           <CardDescription>{category.description}</CardDescription>
           <div className="flex justify-between text-sm">
-            <span className="text-muted-foreground">Entry: ${category.entry_fee}</span>
-            <span className="text-green-600 font-medium">{category.payout_multiplier}x payout</span>
+            <span className="text-muted-foreground">Entry: ${category.bet_amount}</span>
+            <span className="text-green-600 font-medium">{category.multiplier}x payout</span>
           </div>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
-            {/* ... existing form fields ... */}
-            {category.type === "multiple_choice" && (
+            {category.category_type === "multiple_choice" && (
               <div className="space-y-2">
                 <Label>Choose your option:</Label>
                 <div className="grid grid-cols-2 gap-2">
-                  {category.options?.map((option) => (
+                  {category.options?.options?.map((option: string) => (
                     <Button
                       key={option}
                       type="button"
@@ -378,17 +218,17 @@ export default function BettingInterface() {
               </div>
             )}
 
-            {category.type === "range" && (
+            {category.category_type === "range" && (
               <div className="space-y-2">
                 <Label htmlFor={`bet-${category.id}`}>
-                  Your guess ({category.min_value} - {category.max_value}):
+                  Your guess ({category.options?.min} - {category.options?.max} {category.options?.unit}):
                 </Label>
                 <Input
                   id={`bet-${category.id}`}
                   type="number"
-                  min={category.min_value}
-                  max={category.max_value}
-                  step="0.1"
+                  min={category.options?.min}
+                  max={category.options?.max}
+                  step={category.options?.step || 0.1}
                   value={betValue}
                   onChange={(e) => setBetValue(e.target.value)}
                   placeholder="Enter value"
@@ -396,36 +236,21 @@ export default function BettingInterface() {
               </div>
             )}
 
-            {category.type === "exact_number" && (
-              <div className="space-y-2">
-                <Label htmlFor={`bet-${category.id}`}>
-                  Your guess ({category.min_value} - {category.max_value}):
-                </Label>
-                <Input
-                  id={`bet-${category.id}`}
-                  type="number"
-                  min={category.min_value}
-                  max={category.max_value}
-                  value={betValue}
-                  onChange={(e) => setBetValue(e.target.value)}
-                  placeholder="Enter number"
-                />
-              </div>
-            )}
-
-            {category.type === "exact_date" && (
+            {category.category_type === "date" && (
               <div className="space-y-2">
                 <Label htmlFor={`bet-${category.id}`}>Pick a date:</Label>
                 <Input
                   id={`bet-${category.id}`}
                   type="date"
+                  min={category.options?.earliest}
+                  max={category.options?.latest}
                   value={betValue}
                   onChange={(e) => setBetValue(e.target.value)}
                 />
               </div>
             )}
 
-            {category.type === "exact_time" && (
+            {category.category_type === "time" && (
               <div className="space-y-2">
                 <Label htmlFor={`bet-${category.id}`}>Pick a time:</Label>
                 <Input
@@ -437,12 +262,25 @@ export default function BettingInterface() {
               </div>
             )}
 
+            {category.category_type === "text" && (
+              <div className="space-y-2">
+                <Label htmlFor={`bet-${category.id}`}>Your guess:</Label>
+                <Input
+                  id={`bet-${category.id}`}
+                  type="text"
+                  value={betValue}
+                  onChange={(e) => setBetValue(e.target.value)}
+                  placeholder={category.options?.placeholder || "Enter your guess"}
+                />
+              </div>
+            )}
+
             <div className="space-y-2">
               <Label htmlFor={`amount-${category.id}`}>Bet Amount:</Label>
               <Input
                 id={`amount-${category.id}`}
                 type="number"
-                min={category.entry_fee}
+                min={category.bet_amount}
                 value={customAmount}
                 onChange={(e) => setCustomAmount(Number(e.target.value))}
               />
@@ -474,8 +312,10 @@ export default function BettingInterface() {
           <CardContent className="space-y-4">
             <div className="text-center p-4 bg-gradient-to-r from-blue-50 to-purple-50 rounded-lg border">
               <p className="font-medium text-lg">Send ${betDetails.amount} via Venmo</p>
-              <p className="text-2xl font-bold text-blue-600 my-2">{selectedCouple.venmo_handle}</p>
-              <p className="text-sm text-muted-foreground">💝 Include message: "Baby raffle - {betDetails.ticketId}"</p>
+              <p className="text-2xl font-bold text-blue-600 my-2">@SarahMike-BabyRaffle</p>
+              <p className="text-sm text-muted-foreground">
+                💝 Include message: "Baby raffle - {betDetails.ticket_id}"
+              </p>
             </div>
 
             <div className="bg-yellow-50 p-3 rounded-lg border border-yellow-200">
@@ -490,11 +330,11 @@ export default function BettingInterface() {
             <div className="space-y-2 text-sm">
               <div className="flex justify-between">
                 <span className="font-medium">Bet Category:</span>
-                <span>{betDetails.category}</span>
+                <span>{betDetails.category?.name}</span>
               </div>
               <div className="flex justify-between">
                 <span className="font-medium">Your Choice:</span>
-                <span>{betDetails.betValue}</span>
+                <span>{betDetails.bet_value}</span>
               </div>
               <div className="flex justify-between">
                 <span className="font-medium">Amount:</span>
@@ -502,7 +342,7 @@ export default function BettingInterface() {
               </div>
               <div className="flex justify-between">
                 <span className="font-medium">Ticket ID:</span>
-                <span className="font-mono text-xs">{betDetails.ticketId}</span>
+                <span className="font-mono text-xs">{betDetails.ticket_id}</span>
               </div>
             </div>
 
@@ -543,13 +383,14 @@ export default function BettingInterface() {
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-6">
+            {/* ... existing rules content ... */}
             <div>
               <h3 className="font-semibold text-lg mb-2">🎯 How It Works</h3>
               <ul className="space-y-1 text-sm text-muted-foreground">
                 <li>• Place bets on various baby attributes</li>
                 <li>• Multiple people can win the same category</li>
                 <li>• Winners split the category pot equally</li>
-                <li>• All proceeds go to {selectedCouple.name}</li>
+                <li>• All proceeds go to {selectedCouple?.name}</li>
               </ul>
             </div>
 
@@ -600,15 +441,13 @@ export default function BettingInterface() {
                 <div className="flex-1 bg-green-200 rounded-full h-3">
                   <div
                     className="bg-green-500 h-3 rounded-full transition-all duration-500"
-                    style={{ width: `${Math.min((totalPot / (selectedCouple.fundraising_goal || 2500)) * 100, 100)}%` }}
+                    style={{ width: `${Math.min((bettingStats.totalPot / 2500) * 100, 100)}%` }}
                   ></div>
                 </div>
-                <span className="text-sm font-medium text-green-700">
-                  ${totalPot} / ${selectedCouple.fundraising_goal}
-                </span>
+                <span className="text-sm font-medium text-green-700">${bettingStats.totalPot} / $2500</span>
               </div>
               <p className="text-sm text-green-700 mt-2">
-                Help {selectedCouple.name} reach their goal! Every bet counts! 💝
+                Help {selectedCouple?.name} reach their goal! Every bet counts! 💝
               </p>
             </div>
 
@@ -623,41 +462,76 @@ export default function BettingInterface() {
 
   const handleContactSubmit = (e: React.FormEvent) => {
     e.preventDefault()
+    const ticketId = `TICKET-${Math.random().toString(36).substr(2, 8).toUpperCase()}`
+    setContactInfo({ ...contactInfo, ticketId })
     setHasSubmittedContact(true)
     setShowContactForm(false)
     toast({
       title: "Contact Information Submitted",
-      description: "You can now place your bets!",
+      description: `Your ticket ID is ${ticketId}. You can now place your bets!`,
     })
   }
 
-  const handlePlaceBet = (categoryId: string, betValue: any, amount: number) => {
-    // Logic to place bet
-    const newBet: UserBet = {
-      id: `bet_${Date.now()}`,
-      category: betCategories.find((cat) => cat.id === categoryId),
-      bet_value: betValue,
-      amount: amount,
+  const handlePlaceBet = async (categoryId: string, betValue: any, amount: number) => {
+    if (!selectedCouple || !hasSubmittedContact) return
+
+    setIsPlacingBet(true)
+    try {
+      const contactData: ContactInfo = {
+        full_name: contactInfo.name,
+        email: contactInfo.email,
+        phone: contactInfo.phone,
+      }
+
+      const newBet = await createBetWithContact(contactData, selectedCouple.id, categoryId, betValue, amount)
+
+      setUserBets([...userBets, newBet])
+      setPaymentModal({ isOpen: true, betDetails: newBet })
+
+      // Update betting stats
+      const stats = await getBettingStats(selectedCouple.id)
+      setBettingStats(stats)
+
+      toast({
+        title: "Bet Placed Successfully!",
+        description: `Your ticket ID is ${newBet.ticket_id}. Complete payment to activate your bet.`,
+      })
+    } catch (error) {
+      console.error("Error placing bet:", error)
+      toast({
+        title: "Error Placing Bet",
+        description: "Failed to place bet. Please try again.",
+        variant: "destructive",
+      })
+    } finally {
+      setIsPlacingBet(false)
     }
-    setUserBets([...userBets, newBet])
-    setPaymentModal({ isOpen: true, betDetails: newBet })
   }
 
   const getUserBetForCategory = (categoryId: string) => {
-    return userBets.find((bet) => bet.category.id === categoryId)
+    return userBets.find((bet) => bet.category_id === categoryId)
   }
 
-  const handlePaymentSubmit = (transactionId: string) => {
-    // Logic to handle payment submission
-    const newPayment: Payment = {
-      id: `payment_${Date.now()}`,
-      bet: paymentModal.betDetails,
-      amount: paymentModal.betDetails.amount,
-      created_at: new Date().toISOString(),
-      status: "completed",
-      transaction_id: transactionId,
+  const handlePaymentSubmit = async (transactionId: string) => {
+    if (!paymentModal.betDetails) return
+
+    try {
+      const payment = await createPayment(
+        paymentModal.betDetails.id,
+        paymentModal.betDetails.amount,
+        "venmo",
+        transactionId,
+      )
+
+      setUserPayments([...userPayments, payment])
+    } catch (error) {
+      console.error("Error recording payment:", error)
+      toast({
+        title: "Error Recording Payment",
+        description: "Failed to record payment. Please contact support.",
+        variant: "destructive",
+      })
     }
-    setUserPayments([...userPayments, newPayment])
   }
 
   // ... existing loading and contact form logic ...
@@ -673,8 +547,18 @@ export default function BettingInterface() {
     )
   }
 
+  if (!selectedCouple) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="text-center">
+          <Baby className="h-8 w-8 text-muted-foreground mx-auto mb-4" />
+          <p className="text-muted-foreground">No active raffles found.</p>
+        </div>
+      </div>
+    )
+  }
+
   if (showContactForm || !hasSubmittedContact) {
-    // ... existing contact form JSX ...
     return (
       <div className="min-h-screen bg-background">
         <header className="border-b border-border bg-card">
@@ -793,11 +677,11 @@ export default function BettingInterface() {
 
             <div className="flex justify-center gap-8 text-center mb-6">
               <div>
-                <div className="text-2xl font-bold text-primary">${totalPot}</div>
+                <div className="text-2xl font-bold text-primary">${bettingStats.totalPot}</div>
                 <div className="text-sm text-muted-foreground">Total Raised</div>
               </div>
               <div>
-                <div className="text-2xl font-bold text-primary">{totalParticipants}</div>
+                <div className="text-2xl font-bold text-primary">{bettingStats.uniqueParticipants}</div>
                 <div className="text-sm text-muted-foreground">Participants</div>
               </div>
               <div>
@@ -816,15 +700,16 @@ export default function BettingInterface() {
                 <div className="flex-1 bg-gray-200 rounded-full h-3">
                   <div
                     className="bg-gradient-to-r from-green-400 to-green-600 h-3 rounded-full transition-all duration-500"
-                    style={{ width: `${Math.min((totalPot / (selectedCouple.fundraising_goal || 2500)) * 100, 100)}%` }}
+                    style={{ width: `${Math.min((bettingStats.totalPot / 2500) * 100, 100)}%` }}
                   ></div>
                 </div>
                 <span className="text-sm font-medium text-green-600">
-                  {Math.round((totalPot / (selectedCouple.fundraising_goal || 2500)) * 100)}%
+                  {Math.round((bettingStats.totalPot / 2500) * 100)}%
                 </span>
               </div>
               <p className="text-xs text-muted-foreground mt-1">
-                Goal: ${selectedCouple.fundraising_goal} • Due: {new Date(selectedCouple.due_date).toLocaleDateString()}
+                Goal: $2500 • Due:{" "}
+                {selectedCouple.due_date ? new Date(selectedCouple.due_date).toLocaleDateString() : "TBD"}
               </p>
             </div>
           </div>
@@ -860,7 +745,7 @@ export default function BettingInterface() {
 
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {betCategories
-                  .sort((a, b) => b.popularity - a.popularity) // Sort by popularity
+                  .sort((a, b) => b.popularity_score - a.popularity_score)
                   .map((category) => (
                     <BetCard
                       key={category.id}
@@ -873,7 +758,6 @@ export default function BettingInterface() {
               </div>
             </TabsContent>
 
-            {/* ... existing TabsContent for my-bets and payments ... */}
             <TabsContent value="my-bets" className="space-y-6">
               <div className="text-center">
                 <h3 className="text-xl font-serif font-semibold mb-2">Your Bets</h3>
@@ -882,15 +766,18 @@ export default function BettingInterface() {
 
               {userBets.length > 0 ? (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {userBets.map((bet) => (
-                    <BetCard
-                      key={bet.id}
-                      category={bet.category}
-                      onPlaceBet={handlePlaceBet}
-                      userBet={bet}
-                      isPlacingBet={isPlacingBet}
-                    />
-                  ))}
+                  {userBets.map((bet) => {
+                    const category = betCategories.find((cat) => cat.id === bet.category_id)
+                    return category ? (
+                      <BetCard
+                        key={bet.id}
+                        category={category}
+                        onPlaceBet={handlePlaceBet}
+                        userBet={bet}
+                        isPlacingBet={isPlacingBet}
+                      />
+                    ) : null
+                  })}
                 </div>
               ) : (
                 <Card>
@@ -922,11 +809,11 @@ export default function BettingInterface() {
                           <div className="space-y-1">
                             <div className="flex items-center gap-2">
                               <CreditCard className="h-4 w-4 text-muted-foreground" />
-                              <span className="font-medium">{payment.bet?.category?.name || "Unknown Category"}</span>
+                              <span className="font-medium">Payment #{payment.id.slice(-8)}</span>
                               <Badge
-                                variant={payment.status === "completed" ? "default" : "secondary"}
+                                variant={payment.status === "confirmed" ? "default" : "secondary"}
                                 className={
-                                  payment.status === "completed"
+                                  payment.status === "confirmed"
                                     ? "bg-green-100 text-green-800"
                                     : payment.status === "pending"
                                       ? "bg-yellow-100 text-yellow-800"
