@@ -8,34 +8,22 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
-import { CreditCard, Smartphone, Copy, Check } from "lucide-react"
 import { toast } from "@/hooks/use-toast"
 
 interface PaymentModalProps {
   isOpen: boolean
   onClose: () => void
-  betDetails: {
-    id: string
-    category: string
-    betValue: any
-    amount: number
-    coupleName: string
-  }
-  onPaymentSubmit: (paymentData: {
-    transactionId: string
-    paymentMethod: string
-    notes?: string
-  }) => Promise<void>
+  betDetails: any
+  onPaymentSubmit: (transactionId: string) => Promise<void>
 }
 
 export default function PaymentModal({ isOpen, onClose, betDetails, onPaymentSubmit }: PaymentModalProps) {
-  const [paymentMethod, setPaymentMethod] = useState<"venmo" | "other">("venmo")
   const [transactionId, setTransactionId] = useState("")
   const [notes, setNotes] = useState("")
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [copied, setCopied] = useState(false)
 
-  const venmoUsername = "@BabyRaffle" // This would be configurable per couple
+  const venmoUsername = "@admin-venmo" // This will be loaded from app_config
 
   const handleCopyVenmo = async () => {
     try {
@@ -67,15 +55,11 @@ export default function PaymentModal({ isOpen, onClose, betDetails, onPaymentSub
 
     setIsSubmitting(true)
     try {
-      await onPaymentSubmit({
-        transactionId: transactionId.trim(),
-        paymentMethod,
-        notes: notes.trim(),
-      })
+      await onPaymentSubmit(transactionId.trim())
 
       toast({
         title: "Payment Submitted!",
-        description: "Your payment has been submitted for verification. You'll receive a receipt once confirmed.",
+        description: "Your payment has been submitted for admin approval. You'll be notified once confirmed.",
       })
 
       onClose()
@@ -92,12 +76,14 @@ export default function PaymentModal({ isOpen, onClose, betDetails, onPaymentSub
     }
   }
 
+  if (!betDetails) return null
+
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle className="font-serif">Complete Your Payment</DialogTitle>
-          <DialogDescription>Submit your payment to confirm your bet entry</DialogDescription>
+          <DialogDescription>Send payment via Venmo and submit your transaction ID</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-6">
@@ -108,18 +94,16 @@ export default function PaymentModal({ isOpen, onClose, betDetails, onPaymentSub
             </CardHeader>
             <CardContent className="space-y-2">
               <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">Raffle:</span>
-                <span>{betDetails.coupleName}</span>
-              </div>
-              <div className="flex justify-between text-sm">
                 <span className="text-muted-foreground">Category:</span>
-                <span>{betDetails.category}</span>
+                <span>{betDetails.category?.name}</span>
               </div>
               <div className="flex justify-between text-sm">
                 <span className="text-muted-foreground">Your Bet:</span>
-                <span className="font-medium">
-                  {typeof betDetails.betValue === "string" ? betDetails.betValue : JSON.stringify(betDetails.betValue)}
-                </span>
+                <span className="font-medium">{betDetails.bet_value}</span>
+              </div>
+              <div className="flex justify-between text-sm">
+                <span className="text-muted-foreground">Ticket ID:</span>
+                <span className="font-mono text-xs">{betDetails.ticketId}</span>
               </div>
               <Separator />
               <div className="flex justify-between font-medium">
@@ -129,77 +113,47 @@ export default function PaymentModal({ isOpen, onClose, betDetails, onPaymentSub
             </CardContent>
           </Card>
 
-          {/* Payment Method Selection */}
-          <div className="space-y-4">
-            <Label className="text-sm font-medium">Payment Method</Label>
-            <div className="grid grid-cols-2 gap-3">
-              <Button
-                variant={paymentMethod === "venmo" ? "default" : "outline"}
-                onClick={() => setPaymentMethod("venmo")}
-                className="h-auto p-4 flex flex-col gap-2"
-              >
-                <Smartphone className="h-5 w-5" />
-                <span className="text-sm">Venmo</span>
-              </Button>
-              <Button
-                variant={paymentMethod === "other" ? "default" : "outline"}
-                onClick={() => setPaymentMethod("other")}
-                className="h-auto p-4 flex flex-col gap-2"
-              >
-                <CreditCard className="h-5 w-5" />
-                <span className="text-sm">Other</span>
-              </Button>
-            </div>
-          </div>
-
-          {/* Payment Instructions */}
-          {paymentMethod === "venmo" && (
-            <Card className="bg-primary/5 border-primary/20">
-              <CardHeader className="pb-3">
-                <CardTitle className="text-sm font-medium flex items-center gap-2">
-                  <Smartphone className="h-4 w-4" />
-                  Venmo Payment Instructions
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                <div className="space-y-2">
-                  <Label className="text-xs text-muted-foreground">Send payment to:</Label>
-                  <div className="flex items-center gap-2">
-                    <code className="bg-background px-2 py-1 rounded text-sm flex-1">{venmoUsername}</code>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={handleCopyVenmo}
-                      className="h-8 w-8 p-0 bg-transparent"
-                    >
-                      {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
-                    </Button>
-                  </div>
+          <Card className="bg-primary/5 border-primary/20">
+            <CardHeader className="pb-3">
+              <CardTitle className="text-sm font-medium flex items-center gap-2">
+                📱 Venmo Payment Instructions
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <div className="space-y-2">
+                <Label className="text-xs text-muted-foreground">Send payment to:</Label>
+                <div className="flex items-center gap-2">
+                  <code className="bg-background px-2 py-1 rounded text-sm flex-1">{venmoUsername}</code>
+                  <Button size="sm" variant="outline" onClick={handleCopyVenmo} className="h-8 w-8 p-0 bg-transparent">
+                    {copied ? "✓" : "📋"}
+                  </Button>
                 </div>
-                <div className="space-y-1">
-                  <Label className="text-xs text-muted-foreground">Payment note:</Label>
-                  <code className="bg-background px-2 py-1 rounded text-sm block">
-                    Baby Raffle - {betDetails.category}
-                  </code>
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  After sending payment, enter your transaction ID below to confirm your bet.
+              </div>
+              <div className="space-y-1">
+                <Label className="text-xs text-muted-foreground">Payment note:</Label>
+                <code className="bg-background px-2 py-1 rounded text-sm block">
+                  Baby Raffle - {betDetails.ticketId}
+                </code>
+              </div>
+              <div className="bg-yellow-50 border border-yellow-200 p-3 rounded-lg">
+                <p className="text-xs text-yellow-800">
+                  <strong>Important:</strong> Your bet will be pending until the admin approves your payment. Make sure
+                  to include your ticket ID in the Venmo payment note!
                 </p>
-              </CardContent>
-            </Card>
-          )}
+              </div>
+            </CardContent>
+          </Card>
 
           {/* Transaction ID Input */}
           <div className="space-y-2">
-            <Label htmlFor="transactionId">
-              {paymentMethod === "venmo" ? "Venmo Transaction ID" : "Transaction/Reference ID"}
-            </Label>
+            <Label htmlFor="transactionId">Venmo Transaction ID</Label>
             <Input
               id="transactionId"
               value={transactionId}
               onChange={(e) => setTransactionId(e.target.value)}
-              placeholder={paymentMethod === "venmo" ? "e.g., 1234567890123456789" : "Enter transaction ID"}
+              placeholder="e.g., 1234567890123456789"
             />
+            <p className="text-xs text-muted-foreground">Find this in your Venmo app after sending the payment</p>
           </div>
 
           {/* Optional Notes */}
@@ -216,7 +170,7 @@ export default function PaymentModal({ isOpen, onClose, betDetails, onPaymentSub
 
           {/* Submit Button */}
           <Button onClick={handleSubmit} disabled={!transactionId.trim() || isSubmitting} className="w-full">
-            {isSubmitting ? "Submitting..." : "Submit Payment"}
+            {isSubmitting ? "Submitting..." : "Submit Payment for Approval"}
           </Button>
         </div>
       </DialogContent>

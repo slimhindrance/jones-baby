@@ -1,81 +1,55 @@
 "use server"
 
-import { createClient } from "@/lib/supabase/server"
+import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
+import { validateAdminCredentials, createSessionToken } from "./auth"
 
-export async function signIn(prevState: any, formData: FormData) {
+export async function adminSignIn(prevState: any, formData: FormData) {
   if (!formData) {
     return { error: "Form data is missing" }
   }
 
-  const email = formData.get("email")
-  const password = formData.get("password")
+  const username = formData.get("username")?.toString()
+  const password = formData.get("password")?.toString()
 
-  if (!email || !password) {
-    return { error: "Email and password are required" }
+  if (!username || !password) {
+    return { error: "Username and password are required" }
   }
 
-  const supabase = createClient()
+  if (!validateAdminCredentials(username, password)) {
+    return { error: "Invalid credentials" }
+  }
 
   try {
-    const { error } = await supabase.auth.signInWithPassword({
-      email: email.toString(),
-      password: password.toString(),
-    })
+    const sessionToken = createSessionToken(username)
+    const cookieStore = cookies()
 
-    if (error) {
-      return { error: error.message }
-    }
+    cookieStore.set("admin-session", sessionToken, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      maxAge: 24 * 60 * 60, // 24 hours
+    })
 
     return { success: true }
   } catch (error) {
-    console.error("Login error:", error)
+    console.error("Admin login error:", error)
     return { error: "An unexpected error occurred. Please try again." }
   }
+}
+
+export async function adminSignOut() {
+  const cookieStore = cookies()
+  cookieStore.delete("admin-session")
+  redirect("/admin/login")
+}
+
+export async function signIn(prevState: any, formData: FormData) {
+  // Redirect to admin login for now
+  return { error: "Please use admin login" }
 }
 
 export async function signUp(prevState: any, formData: FormData) {
-  if (!formData) {
-    return { error: "Form data is missing" }
-  }
-
-  const email = formData.get("email")
-  const password = formData.get("password")
-  const displayName = formData.get("displayName")
-
-  if (!email || !password) {
-    return { error: "Email and password are required" }
-  }
-
-  const supabase = createClient()
-
-  try {
-    const { error } = await supabase.auth.signUp({
-      email: email.toString(),
-      password: password.toString(),
-      options: {
-        emailRedirectTo:
-          process.env.NEXT_PUBLIC_DEV_SUPABASE_REDIRECT_URL ||
-          `${process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"}/auth/callback`,
-        data: {
-          display_name: displayName?.toString() || email.toString().split("@")[0],
-        },
-      },
-    })
-
-    if (error) {
-      return { error: error.message }
-    }
-
-    return { success: "Check your email to confirm your account and complete registration." }
-  } catch (error) {
-    console.error("Sign up error:", error)
-    return { error: "An unexpected error occurred. Please try again." }
-  }
-}
-
-export async function signOut() {
-  const supabase = createClient()
-  await supabase.auth.signOut()
-  redirect("/auth/login")
+  // Not needed for this application
+  return { error: "Registration not available" }
 }

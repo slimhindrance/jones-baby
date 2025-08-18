@@ -1,114 +1,166 @@
-import { createClient } from "@/lib/supabase/server"
+import Database from "better-sqlite3"
+import path from "path"
 
-export interface CoupleImage {
-  id: string
-  couple_id: string
-  image_url: string
+export interface Photo {
+  id: number
+  filename: string
   caption: string | null
   display_order: number
   is_active: boolean
   created_at: string
 }
 
-export async function getCoupleImages(coupleId: string): Promise<CoupleImage[]> {
-  const supabase = createClient()
+function getDatabase() {
+  const dbPath = path.join(process.cwd(), "database", "baby-raffle.db")
+  return new Database(dbPath)
+}
 
-  const { data, error } = await supabase
-    .from("couple_images")
-    .select("*")
-    .eq("couple_id", coupleId)
-    .eq("is_active", true)
-    .order("display_order", { ascending: true })
+export async function getPhotos(): Promise<Photo[]> {
+  const db = getDatabase()
 
-  if (error) {
-    console.error("Error fetching couple images:", error)
+  try {
+    const photos = db
+      .prepare(`
+      SELECT * FROM photos 
+      WHERE is_active = 1 
+      ORDER BY display_order ASC
+    `)
+      .all() as Photo[]
+
+    return photos
+  } catch (error) {
+    console.error("Error fetching photos:", error)
     return []
+  } finally {
+    db.close()
   }
-
-  return data || []
 }
 
-export async function createCoupleImage(coupleId: string, imageUrl: string, caption?: string, displayOrder?: number) {
-  const supabase = createClient()
+export async function createPhoto(filename: string, caption?: string): Promise<Photo> {
+  const db = getDatabase()
 
-  // Get the next display order if not provided
-  if (displayOrder === undefined) {
-    const { data: lastImage } = await supabase
-      .from("couple_images")
-      .select("display_order")
-      .eq("couple_id", coupleId)
-      .order("display_order", { ascending: false })
-      .limit(1)
-      .single()
+  try {
+    // Get the next display order
+    const lastPhoto = db
+      .prepare(`
+      SELECT display_order FROM photos 
+      ORDER BY display_order DESC 
+      LIMIT 1
+    `)
+      .get() as { display_order: number } | undefined
 
-    displayOrder = (lastImage?.display_order || 0) + 1
+    const displayOrder = (lastPhoto?.display_order || 0) + 1
+
+    const result = db
+      .prepare(`
+      INSERT INTO photos (filename, caption, display_order, is_active, created_at)
+      VALUES (?, ?, ?, 1, datetime('now'))
+    `)
+      .run(filename, caption || null, displayOrder)
+
+    const photo = db
+      .prepare(`
+      SELECT * FROM photos WHERE id = ?
+    `)
+      .get(result.lastInsertRowid) as Photo
+
+    return photo
+  } catch (error) {
+    console.error("Error creating photo:", error)
+    throw new Error("Failed to create photo")
+  } finally {
+    db.close()
   }
+}
 
-  const { data, error } = await supabase
-    .from("couple_images")
-    .insert({
-      couple_id: coupleId,
-      image_url: imageUrl,
-      caption,
-      display_order: displayOrder,
-      is_active: true,
+export async function updatePhotoOrder(photoId: number, newOrder: number): Promise<Photo> {
+  const db = getDatabase()
+
+  try {
+    db.prepare(`
+      UPDATE photos 
+      SET display_order = ? 
+      WHERE id = ?
+    `).run(newOrder, photoId)
+
+    const photo = db
+      .prepare(`
+      SELECT * FROM photos WHERE id = ?
+    `)
+      .get(photoId) as Photo
+
+    return photo
+  } catch (error) {
+    console.error("Error updating photo order:", error)
+    throw new Error("Failed to update photo order")
+  } finally {
+    db.close()
+  }
+}
+
+export async function updatePhotoCaption(photoId: number, caption: string): Promise<Photo> {
+  const db = getDatabase()
+
+  try {
+    db.prepare(`
+      UPDATE photos 
+      SET caption = ? 
+      WHERE id = ?
+    `).run(caption, photoId)
+
+    const photo = db
+      .prepare(`
+      SELECT * FROM photos WHERE id = ?
+    `)
+      .get(photoId) as Photo
+
+    return photo
+  } catch (error) {
+    console.error("Error updating photo caption:", error)
+    throw new Error("Failed to update photo caption")
+  } finally {
+    db.close()
+  }
+}
+
+export async function deletePhoto(photoId: number): Promise<void> {
+  const db = getDatabase()
+
+  try {
+    db.prepare(`
+      UPDATE photos 
+      SET is_active = 0 
+      WHERE id = ?
+    `).run(photoId)
+  } catch (error) {
+    console.error("Error deleting photo:", error)
+    throw new Error("Failed to delete photo")
+  } finally {
+    db.close()
+  }
+}
+
+export async function reorderPhotos(photoIds: number[]): Promise<void> {
+  const db = getDatabase()
+
+  try {
+    const updateOrder = db.prepare(`
+      UPDATE photos 
+      SET display_order = ? 
+      WHERE id = ?
+    `)
+
+    const transaction = db.transaction((ids: number[]) => {
+      ids.forEach((id, index) => {
+        updateOrder.run(index + 1, id)
+      })
     })
-    .select()
-    .single()
 
-  if (error) {
-    console.error("Error creating couple image:", error)
-    throw new Error(error.message)
+    transaction(photoIds)
+  } catch (error) {
+    console.error("Error reordering photos:", error)
+    throw new Error("Failed to reorder photos")
+  } finally {
+    db.close()
   }
-
-  return data
-}
-
-export async function updateImageOrder(imageId: string, newOrder: number) {
-  const supabase = createClient()
-
-  const { data, error } = await supabase
-    .from("couple_images")
-    .update({ display_order: newOrder })
-    .eq("id", imageId)
-    .select()
-    .single()
-
-  if (error) {
-    console.error("Error updating image order:", error)
-    throw new Error(error.message)
-  }
-
-  return data
-}
-
-export async function deleteImage(imageId: string) {
-  const supabase = createClient()
-
-  const { data, error } = await supabase
-    .from("couple_images")
-    .update({ is_active: false })
-    .eq("id", imageId)
-    .select()
-    .single()
-
-  if (error) {
-    console.error("Error deleting image:", error)
-    throw new Error(error.message)
-  }
-
-  return data
-}
-
-export async function updateImageCaption(imageId: string, caption: string) {
-  const supabase = createClient()
-
-  const { data, error } = await supabase.from("couple_images").update({ caption }).eq("id", imageId).select().single()
-
-  if (error) {
-    console.error("Error updating image caption:", error)
-    throw new Error(error.message)
-  }
-
-  return data
 }

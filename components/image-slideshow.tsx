@@ -4,17 +4,17 @@ import { useState, useEffect } from "react"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import Image from "next/image"
-import type { CoupleImage } from "@/lib/images"
+import type { Photo } from "@/lib/images"
 
 interface ImageSlideshowProps {
-  images: CoupleImage[]
+  photos: Photo[]
   coupleName?: string
   autoPlay?: boolean
   autoPlayInterval?: number
 }
 
 export default function ImageSlideshow({
-  images,
+  photos,
   coupleName,
   autoPlay = true,
   autoPlayInterval = 5000,
@@ -22,28 +22,28 @@ export default function ImageSlideshow({
   const [currentIndex, setCurrentIndex] = useState(0)
 
   useEffect(() => {
-    if (!autoPlay || images.length <= 1) return
+    if (!autoPlay || photos.length <= 1) return
 
     const interval = setInterval(() => {
-      setCurrentIndex((prevIndex) => (prevIndex === images.length - 1 ? 0 : prevIndex + 1))
+      setCurrentIndex((prevIndex) => (prevIndex === photos.length - 1 ? 0 : prevIndex + 1))
     }, autoPlayInterval)
 
     return () => clearInterval(interval)
-  }, [autoPlay, autoPlayInterval, images.length])
+  }, [autoPlay, autoPlayInterval, photos.length])
 
   const goToPrevious = () => {
-    setCurrentIndex(currentIndex === 0 ? images.length - 1 : currentIndex - 1)
+    setCurrentIndex(currentIndex === 0 ? photos.length - 1 : currentIndex - 1)
   }
 
   const goToNext = () => {
-    setCurrentIndex(currentIndex === images.length - 1 ? 0 : currentIndex + 1)
+    setCurrentIndex(currentIndex === photos.length - 1 ? 0 : currentIndex + 1)
   }
 
   const goToSlide = (index: number) => {
     setCurrentIndex(index)
   }
 
-  if (images.length === 0) {
+  if (photos.length === 0) {
     return (
       <Card className="w-full max-w-2xl mx-auto">
         <CardContent className="flex flex-col items-center justify-center py-16">
@@ -59,7 +59,7 @@ export default function ImageSlideshow({
     )
   }
 
-  const currentImage = images[currentIndex]
+  const currentPhoto = photos[currentIndex]
 
   return (
     <Card className="w-full max-w-2xl mx-auto overflow-hidden">
@@ -68,15 +68,15 @@ export default function ImageSlideshow({
           {/* Main Image */}
           <div className="relative aspect-[4/3] bg-muted">
             <Image
-              src={currentImage.image_url || "/placeholder.svg"}
-              alt={currentImage.caption || `Photo ${currentIndex + 1}`}
+              src={`/uploads/${currentPhoto.filename}`}
+              alt={currentPhoto.caption || `Photo ${currentIndex + 1}`}
               fill
               className="object-cover"
               priority={currentIndex === 0}
             />
 
             {/* Navigation Arrows */}
-            {images.length > 1 && (
+            {photos.length > 1 && (
               <>
                 <Button
                   variant="secondary"
@@ -98,17 +98,17 @@ export default function ImageSlideshow({
             )}
 
             {/* Image Counter */}
-            {images.length > 1 && (
+            {photos.length > 1 && (
               <div className="absolute top-4 right-4 bg-background/80 px-3 py-1 rounded-full text-sm">
-                {currentIndex + 1} / {images.length}
+                {currentIndex + 1} / {photos.length}
               </div>
             )}
           </div>
 
           {/* Caption */}
-          {currentImage.caption && (
+          {currentPhoto.caption && (
             <div className="p-4 bg-card">
-              <p className="text-center text-muted-foreground italic">{currentImage.caption}</p>
+              <p className="text-center text-muted-foreground italic">{currentPhoto.caption}</p>
             </div>
           )}
 
@@ -124,9 +124,9 @@ export default function ImageSlideshow({
         </div>
 
         {/* Dot Indicators */}
-        {images.length > 1 && (
+        {photos.length > 1 && (
           <div className="flex justify-center gap-2 p-4 bg-card">
-            {images.map((_, index) => (
+            {photos.map((_, index) => (
               <button
                 key={index}
                 onClick={() => goToSlide(index)}

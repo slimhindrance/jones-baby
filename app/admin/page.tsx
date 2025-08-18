@@ -1,21 +1,8 @@
-import { createClient } from "@/lib/supabase/server"
-import { redirect } from "next/navigation"
-import AdminGuard from "@/components/admin-guard"
+import { requireAdmin } from "@/lib/auth"
 import AdminDashboard from "@/components/admin-dashboard"
 
 export default async function AdminPage() {
-  const supabase = createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const adminSession = await requireAdmin()
 
-  if (!user) {
-    redirect("/auth/login")
-  }
-
-  return (
-    <AdminGuard user={user}>
-      <AdminDashboard user={user} />
-    </AdminGuard>
-  )
+  return <AdminDashboard adminSession={adminSession} />
 }
