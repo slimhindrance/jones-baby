@@ -284,19 +284,28 @@ export default function BettingInterface() {
               <div className="space-y-2">
                 <Label>Choose your option:</Label>
                 <div className="grid grid-cols-2 gap-2">
-                  {(Array.isArray(category.options) ? category.options : JSON.parse(category.options)).map(
-                    (option: string) => (
-                      <Button
-                        key={option}
-                        type="button"
-                        variant={betValue === option ? "default" : "outline"}
-                        onClick={() => setBetValue(option)}
-                        className="text-sm"
-                      >
-                        {option}
-                      </Button>
-                    ),
-                  )}
+                  {(() => {
+                    try {
+                      return Array.isArray(category.options)
+                        ? category.options
+                        : typeof category.options === "string"
+                          ? JSON.parse(category.options)
+                          : []
+                    } catch (error) {
+                      console.error("Error parsing category options:", error)
+                      return []
+                    }
+                  })().map((option: string) => (
+                    <Button
+                      key={option}
+                      type="button"
+                      variant={betValue === option ? "default" : "outline"}
+                      onClick={() => setBetValue(option)}
+                      className="text-sm"
+                    >
+                      {option}
+                    </Button>
+                  ))}
                 </div>
               </div>
             )}
