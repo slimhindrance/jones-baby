@@ -1,5 +1,5 @@
 import BettingInterface from "@/components/betting-interface"
 
-export default async function BetsPage() {
+export default function BetsPage() {
   return <BettingInterface />
 }
