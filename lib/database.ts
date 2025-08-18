@@ -7,70 +7,51 @@ export interface Couple {
   due_date: string
   is_active: boolean
   created_at: string
-  venmo_handle?: string
-  fundraising_goal?: number
-  baby_born?: boolean
-  birth_date?: string
-  actual_results?: any
+  updated_at?: string
 }
 
 export interface BetCategory {
   id: string
   couple_id: string
-  category_name: string
+  name: string
   category_type: string
+  description?: string
   options?: any
-  min_value?: number
-  max_value?: number
-  base_payout: number
-  popularity_score: number
+  bet_amount: number
   is_active: boolean
   created_at: string
 }
 
-export interface User {
+export interface UserProfile {
   id: string
-  name: string
-  email: string
+  display_name?: string
   phone?: string
+  venmo_username?: string
   created_at: string
-}
-
-export interface Ticket {
-  id: string
-  ticket_number: string
-  user_id: string
-  couple_id: string
-  total_amount: number
-  payment_status: string
-  venmo_transaction_id?: string
-  venmo_last_four?: string
-  payment_confirmed_at?: string
-  is_winner: boolean
-  winnings: number
-  created_at: string
-  bets?: Bet[]
+  updated_at?: string
 }
 
 export interface Bet {
   id: string
-  ticket_id: string
+  user_id: string
+  couple_id: string
   category_id: string
-  bet_value: string
-  bet_amount: number
-  payout_multiplier: number
-  is_winner: boolean
+  bet_value: any
+  amount: number
+  status: string
   created_at: string
 }
 
-export interface Receipt {
+export interface Payment {
   id: string
-  ticket_id: string
-  receipt_number: string
+  user_id: string
+  bet_id: string
   amount: number
   payment_method: string
-  transaction_details?: any
-  issued_at: string
+  transaction_id?: string
+  status: string
+  receipt_url?: string
+  created_at: string
 }
 
 export async function getActiveCouples(): Promise<Couple[]> {
@@ -98,7 +79,7 @@ export async function getBetCategories(coupleId: string): Promise<BetCategory[]>
     .select("*")
     .eq("couple_id", coupleId)
     .eq("is_active", true)
-    .order("popularity_score", { ascending: false })
+    .order("created_at", { ascending: false })
 
   if (error) {
     console.error("Error fetching bet categories:", error)
@@ -108,39 +89,25 @@ export async function getBetCategories(coupleId: string): Promise<BetCategory[]>
   return data || []
 }
 
-export async function createUser(userData: { name: string; email: string; phone?: string }): Promise<User> {
+export async function createUserProfile(userData: {
+  display_name: string
+  phone?: string
+  venmo_username?: string
+}): Promise<UserProfile> {
   const supabase = createClient()
 
-  // First try to find existing user by email
-  const { data: existingUser } = await supabase.from("users").select("*").eq("email", userData.email).single()
+  // Generate a UUID for the user profile
+  const userId = crypto.randomUUID()
 
-  if (existingUser) {
-    return existingUser
+  const profileData = {
+    id: userId,
+    ...userData,
   }
 
-  // Create new user if doesn't exist
-  const { data, error } = await supabase.from("users").insert(userData).select().single()
+  const { data, error } = await supabase.from("user_profiles").insert(profileData).select().single()
 
   if (error) {
-    console.error("Error creating user:", error)
-    throw new Error(error.message)
-  }
-
-  return data
-}
-
-export async function createTicket(ticketData: {
-  user_id: string
-  couple_id: string
-  total_amount: number
-  ticket_number?: string
-}): Promise<Ticket> {
-  const supabase = createClient()
-
-  const { data, error } = await supabase.from("tickets").insert(ticketData).select().single()
-
-  if (error) {
-    console.error("Error creating ticket:", error)
+    console.error("Error creating user profile:", error)
     throw new Error(error.message)
   }
 
@@ -148,15 +115,20 @@ export async function createTicket(ticketData: {
 }
 
 export async function createBet(betData: {
-  ticket_id: string
+  user_id: string
+  couple_id: string
   category_id: string
-  bet_value: string
-  bet_amount: number
-  payout_multiplier: number
+  bet_value: any
+  amount: number
 }): Promise<Bet> {
   const supabase = createClient()
 
-  const { data, error } = await supabase.from("bets").insert(betData).select().single()
+  const fullBetData = {
+    ...betData,
+    status: "pending",
+  }
+
+  const { data, error } = await supabase.from("bets").insert(fullBetData).select().single()
 
   if (error) {
     console.error("Error creating bet:", error)
@@ -166,39 +138,46 @@ export async function createBet(betData: {
   return data
 }
 
-export async function createReceipt(receiptData: {
-  ticket_id: string
+export async function createPayment(paymentData: {
+  user_id: string
+  bet_id: string
   amount: number
   payment_method: string
-  transaction_details?: any
-}): Promise<Receipt> {
+  transaction_id?: string
+}): Promise<Payment> {
   const supabase = createClient()
 
-  const { data, error } = await supabase.from("receipts").insert(receiptData).select().single()
+  const fullPaymentData = {
+    ...paymentData,
+    status: "pending",
+  }
+
+  const { data, error } = await supabase.from("payments").insert(fullPaymentData).select().single()
 
   if (error) {
-    console.error("Error creating receipt:", error)
+    console.error("Error creating payment:", error)
     throw new Error(error.message)
   }
 
   return data
 }
 
-export async function getUserTickets(email: string, coupleId: string): Promise<Ticket[]> {
+export async function getUserBets(userId: string, coupleId: string): Promise<Bet[]> {
   const supabase = createClient()
 
   const { data, error } = await supabase
-    .from("tickets")
+    .from("bets")
     .select(`
       *,
-      bets (*)
+      bet_categories (name, category_type),
+      payments (*)
     `)
+    .eq("user_id", userId)
     .eq("couple_id", coupleId)
-    .in("user_id", [supabase.from("users").select("id").eq("email", email)])
     .order("created_at", { ascending: false })
 
   if (error) {
-    console.error("Error fetching user tickets:", error)
+    console.error("Error fetching user bets:", error)
     return []
   }
 
@@ -213,98 +192,54 @@ export async function getFundraisingProgress(coupleId: string): Promise<{
 }> {
   const supabase = createClient()
 
-  const { data, error } = await supabase.rpc("get_fundraising_progress", {
-    couple_uuid: coupleId,
-  })
+  // Get all confirmed payments for this couple
+  const { data: payments, error: paymentsError } = await supabase
+    .from("payments")
+    .select(`
+      amount,
+      bets!inner (couple_id)
+    `)
+    .eq("bets.couple_id", coupleId)
+    .eq("status", "confirmed")
 
-  if (error) {
-    console.error("Error fetching fundraising progress:", error)
-    return {
-      total_raised: 0,
-      participant_count: 0,
-      total_bets: 0,
-      goal_percentage: 0,
-    }
+  if (paymentsError) {
+    console.error("Error fetching fundraising progress:", paymentsError)
+    return { total_raised: 0, participant_count: 0, total_bets: 0, goal_percentage: 0 }
   }
 
-  return (
-    data?.[0] || {
-      total_raised: 0,
-      participant_count: 0,
-      total_bets: 0,
-      goal_percentage: 0,
-    }
-  )
-}
+  // Get unique participants
+  const { data: participants, error: participantsError } = await supabase
+    .from("bets")
+    .select("user_id")
+    .eq("couple_id", coupleId)
 
-export async function getCategoryStats(categoryId: string): Promise<{
-  total_bets: number
-  total_amount: number
-  average_bet: number
-  most_popular_choice: string
-}> {
-  const supabase = createClient()
+  const totalRaised = payments?.reduce((sum, payment) => sum + Number(payment.amount), 0) || 0
+  const participantCount = new Set(participants?.map((p) => p.user_id) || []).size
+  const totalBets = participants?.length || 0
 
-  const { data, error } = await supabase.rpc("get_category_stats", {
-    category_uuid: categoryId,
-  })
-
-  if (error) {
-    console.error("Error fetching category stats:", error)
-    return {
-      total_bets: 0,
-      total_amount: 0,
-      average_bet: 0,
-      most_popular_choice: "",
-    }
+  return {
+    total_raised: totalRaised,
+    participant_count: participantCount,
+    total_bets: totalBets,
+    goal_percentage: 0, // Would need couple's goal to calculate
   }
-
-  return (
-    data?.[0] || {
-      total_bets: 0,
-      total_amount: 0,
-      average_bet: 0,
-      most_popular_choice: "",
-    }
-  )
 }
 
-export async function updatePaymentStatus(ticketId: string, status: string, transactionId?: string): Promise<void> {
+export async function updatePaymentStatus(paymentId: string, status: string, transactionId?: string): Promise<void> {
   const supabase = createClient()
 
   const updateData: any = {
-    payment_status: status,
-    updated_at: new Date().toISOString(),
+    status: status,
   }
 
   if (transactionId) {
-    updateData.venmo_transaction_id = transactionId
+    updateData.transaction_id = transactionId
   }
 
-  if (status === "confirmed") {
-    updateData.payment_confirmed_at = new Date().toISOString()
-  }
-
-  const { error } = await supabase.from("tickets").update(updateData).eq("id", ticketId)
+  const { error } = await supabase.from("payments").update(updateData).eq("id", paymentId)
 
   if (error) {
     console.error("Error updating payment status:", error)
     throw new Error(error.message)
   }
-}
-
-export async function determineWinners(categoryId: string, actualResult: string): Promise<any[]> {
-  const supabase = createClient()
-
-  const { data, error } = await supabase.rpc("determine_winners", {
-    category_uuid: categoryId,
-    actual_result: actualResult,
-  })
-
-  if (error) {
-    console.error("Error determining winners:", error)
-    return []
-  }
-
-  return data || []
 }

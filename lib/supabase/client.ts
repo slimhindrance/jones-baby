@@ -7,23 +7,51 @@ export const isSupabaseConfigured =
   typeof process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY === "string" &&
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY.length > 0
 
-// Create a singleton instance of the Supabase client for Client Components
-export const supabase = isSupabaseConfigured
-  ? createBrowserClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!)
-  : null
-
 export const createClient = () => {
   if (!isSupabaseConfigured) {
     console.warn("Supabase environment variables are not configured")
-    // Return a mock client for development
     return {
-      from: () => ({
-        select: () => ({ data: [], error: null }),
-        insert: () => ({ data: [], error: null }),
-        update: () => ({ data: [], error: null }),
-        delete: () => ({ data: [], error: null }),
-        eq: () => ({ data: [], error: null }),
-        single: () => ({ data: null, error: null }),
+      from: (table: string) => ({
+        select: (columns?: string) => ({
+          eq: (column: string, value: any) => ({
+            order: (column: string, options?: any) => ({
+              data: [],
+              error: null,
+            }),
+            single: () => ({ data: null, error: null }),
+            data: [],
+            error: null,
+          }),
+          order: (column: string, options?: any) => ({
+            data: [],
+            error: null,
+          }),
+          data: [],
+          error: null,
+        }),
+        insert: (data: any) => ({
+          select: (columns?: string) => ({
+            single: () => ({ data: null, error: null }),
+            data: [],
+            error: null,
+          }),
+          data: [],
+          error: null,
+        }),
+        update: (data: any) => ({
+          eq: (column: string, value: any) => ({
+            data: [],
+            error: null,
+          }),
+          data: [],
+          error: null,
+        }),
+        delete: () => ({
+          eq: (column: string, value: any) => ({
+            data: [],
+            error: null,
+          }),
+        }),
       }),
     } as any
   }
