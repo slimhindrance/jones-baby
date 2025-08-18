@@ -542,9 +542,8 @@ export default function BettingInterface() {
     try {
       if (!selectedCouple) return
 
-      // Create or get user
       const user = await createUser({
-        name: contactInfo.name,
+        display_name: contactInfo.name,
         email: contactInfo.email,
         phone: contactInfo.phone,
       })
@@ -579,9 +578,8 @@ export default function BettingInterface() {
     try {
       setIsPlacingBet(true)
 
-      // Create user if not exists
       const user = await createUser({
-        name: contactInfo.name,
+        display_name: contactInfo.name,
         email: contactInfo.email,
         phone: contactInfo.phone,
       })
