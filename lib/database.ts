@@ -1,5 +1,4 @@
 import { createClient } from "@/lib/supabase/client"
-import { crypto } from "crypto" // Import crypto for generating temporary IDs
 
 export interface Couple {
   id: string
@@ -62,7 +61,7 @@ export interface Payment {
 
 export interface Receipt {
   id: string
-  ticket_id: string
+  ticket_id: string // Changed from ticket_number to ticket_id to match schema
   amount: number
   receipt_number?: string // Added receipt_number field from actual schema
   contact_name?: string // Added contact fields from actual schema
@@ -132,7 +131,7 @@ export async function createUser(userData: {
   // Instead, we return a mock user object with the contact info
   // The actual data will be stored in tickets/bets/payments tables
   return {
-    id: crypto.randomUUID(), // Generate a temporary ID for frontend use
+    id: globalThis.crypto.randomUUID(), // Use globalThis.crypto for browser compatibility
     display_name: userData.display_name,
     email: userData.email,
     phone: userData.phone,
