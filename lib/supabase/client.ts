@@ -14,7 +14,18 @@ export const supabase = isSupabaseConfigured
 
 export const createClient = () => {
   if (!isSupabaseConfigured) {
-    throw new Error("Supabase environment variables are not configured")
+    console.warn("Supabase environment variables are not configured")
+    // Return a mock client for development
+    return {
+      from: () => ({
+        select: () => ({ data: [], error: null }),
+        insert: () => ({ data: [], error: null }),
+        update: () => ({ data: [], error: null }),
+        delete: () => ({ data: [], error: null }),
+        eq: () => ({ data: [], error: null }),
+        single: () => ({ data: null, error: null }),
+      }),
+    } as any
   }
 
   return createBrowserClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!)
