@@ -1,5 +1,5 @@
 import { createClient } from "@/lib/supabase/client"
-import { v4 as crypto } from "uuid"
+import { crypto } from "crypto" // Import crypto for generating temporary IDs
 
 export interface Couple {
   id: string
@@ -122,52 +122,39 @@ export async function getBetCategories(coupleId: string): Promise<BetCategory[]>
   return data || []
 }
 
-export async function createUserProfile(userData: {
-  display_name: string
-  email: string // Added required email field
-  phone?: string
-  venmo_username?: string
-}): Promise<UserProfile> {
-  const supabase = createClient()
-
-  // Generate a UUID for the user profile
-  const userId = crypto()
-
-  const profileData = {
-    id: userId,
-    ...userData,
-  }
-
-  const { data, error } = await supabase.from("user_profiles").insert(profileData).select().single()
-
-  if (error) {
-    console.error("Error creating user profile:", error)
-    throw new Error(error.message)
-  }
-
-  return data
-}
-
 export async function createUser(userData: {
   display_name: string
-  email: string // Added required email field
+  email: string
   phone?: string
   venmo_username?: string
-}): Promise<UserProfile> {
-  return createUserProfile(userData)
+}): Promise<{ id: string; display_name: string; email: string; phone?: string; venmo_username?: string }> {
+  // For frictionless users, we don't create user_profiles (which require auth)
+  // Instead, we return a mock user object with the contact info
+  // The actual data will be stored in tickets/bets/payments tables
+  return {
+    id: crypto.randomUUID(), // Generate a temporary ID for frontend use
+    display_name: userData.display_name,
+    email: userData.email,
+    phone: userData.phone,
+    venmo_username: userData.venmo_username,
+  }
 }
 
 export async function createBet(betData: {
-  user_id: string
   couple_id: string
   category_id: string
   bet_value: any
   amount: number
+  ticket_id: string
+  contact_name: string
+  contact_email: string
+  contact_phone?: string
 }): Promise<Bet> {
   const supabase = createClient()
 
   const fullBetData = {
     ...betData,
+    user_id: null, // Set to null since we're not using authenticated users
     status: "pending",
   }
 
@@ -182,16 +169,20 @@ export async function createBet(betData: {
 }
 
 export async function createPayment(paymentData: {
-  user_id: string
   bet_id: string
   amount: number
   payment_method: string
   transaction_id?: string
+  contact_name: string
+  contact_email: string
+  contact_phone?: string
+  venmo_username?: string
 }): Promise<Payment> {
   const supabase = createClient()
 
   const fullPaymentData = {
     ...paymentData,
+    user_id: null, // Set to null since we're not using authenticated users
     status: "pending",
   }
 
@@ -205,7 +196,7 @@ export async function createPayment(paymentData: {
   return data
 }
 
-export async function getUserBets(userId: string, coupleId: string): Promise<Bet[]> {
+export async function getUserBets(contactEmail: string, coupleId: string): Promise<Bet[]> {
   const supabase = createClient()
 
   const { data, error } = await supabase
@@ -215,7 +206,7 @@ export async function getUserBets(userId: string, coupleId: string): Promise<Bet
       bet_categories (name, category_type),
       payments (*)
     `)
-    .eq("user_id", userId)
+    .eq("contact_email", contactEmail)
     .eq("couple_id", coupleId)
     .order("created_at", { ascending: false })
 
@@ -240,6 +231,7 @@ export async function getFundraisingProgress(coupleId: string): Promise<{
     .from("payments")
     .select(`
       amount,
+      contact_email,
       bets!inner (couple_id)
     `)
     .eq("bets.couple_id", coupleId)
@@ -250,14 +242,14 @@ export async function getFundraisingProgress(coupleId: string): Promise<{
     return { total_raised: 0, participant_count: 0, total_bets: 0, goal_percentage: 0 }
   }
 
-  // Get unique participants
+  // Get unique participants by contact email
   const { data: participants, error: participantsError } = await supabase
     .from("bets")
-    .select("user_id")
+    .select("contact_email")
     .eq("couple_id", coupleId)
 
   const totalRaised = payments?.reduce((sum, payment) => sum + Number(payment.amount), 0) || 0
-  const participantCount = new Set(participants?.map((p) => p.user_id) || []).size
+  const participantCount = new Set(participants?.map((p) => p.contact_email).filter(Boolean) || []).size
   const totalBets = participants?.length || 0
 
   return {
@@ -265,25 +257,6 @@ export async function getFundraisingProgress(coupleId: string): Promise<{
     participant_count: participantCount,
     total_bets: totalBets,
     goal_percentage: 0, // Would need couple's goal to calculate
-  }
-}
-
-export async function updatePaymentStatus(paymentId: string, status: string, transactionId?: string): Promise<void> {
-  const supabase = createClient()
-
-  const updateData: any = {
-    status: status,
-  }
-
-  if (transactionId) {
-    updateData.transaction_id = transactionId
-  }
-
-  const { error } = await supabase.from("payments").update(updateData).eq("id", paymentId)
-
-  if (error) {
-    console.error("Error updating payment status:", error)
-    throw new Error(error.message)
   }
 }
 
@@ -362,4 +335,23 @@ export async function getUserTickets(contactEmail: string, coupleId: string): Pr
   }
 
   return data || []
+}
+
+export async function updatePaymentStatus(paymentId: string, status: string, transactionId?: string): Promise<void> {
+  const supabase = createClient()
+
+  const updateData: any = {
+    status: status,
+  }
+
+  if (transactionId) {
+    updateData.transaction_id = transactionId
+  }
+
+  const { error } = await supabase.from("payments").update(updateData).eq("id", paymentId)
+
+  if (error) {
+    console.error("Error updating payment status:", error)
+    throw new Error(error.message)
+  }
 }
