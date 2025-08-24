@@ -71,9 +71,11 @@ Create an IAM role with the following policy for Amplify to access DynamoDB:
 In Amplify Console → App Settings → Environment Variables, add:
 
 ```
-AWS_REGION=us-east-1
-DYNAMODB_TABLE_NAME=baby-raffle-predictions
+NEXT_PUBLIC_AWS_REGION=us-east-1
+NEXT_PUBLIC_DYNAMODB_TABLE_NAME=baby-raffle-predictions
 ```
+
+Note: AWS Amplify doesn't allow environment variables with `AWS_` prefix for security reasons.
 
 ### 3. Build Settings
 

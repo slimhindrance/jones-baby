@@ -2,7 +2,7 @@ import { DynamoDBClient } from "@aws-sdk/client-dynamodb"
 import { DynamoDBDocumentClient, PutCommand, GetCommand, ScanCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb"
 
 const client = new DynamoDBClient({
-  region: process.env.AWS_REGION || "us-east-1",
+  region: process.env.NEXT_PUBLIC_AWS_REGION || process.env.AWS_REGION || "us-east-1",
 })
 
 const docClient = DynamoDBDocumentClient.from(client)
@@ -36,7 +36,7 @@ export const dynamodb = {
     }
 
     const command = new PutCommand({
-      TableName: process.env.DYNAMODB_TABLE_NAME || "baby-raffle-predictions",
+      TableName: process.env.DYNAMODB_TABLE_NAME || process.env.NEXT_PUBLIC_DYNAMODB_TABLE_NAME || "baby-raffle-predictions",
       Item: item,
     })
 
@@ -46,7 +46,7 @@ export const dynamodb = {
 
   async getPrediction(id: string) {
     const command = new GetCommand({
-      TableName: process.env.DYNAMODB_TABLE_NAME || "baby-raffle-predictions",
+      TableName: process.env.DYNAMODB_TABLE_NAME || process.env.NEXT_PUBLIC_DYNAMODB_TABLE_NAME || "baby-raffle-predictions",
       Key: { id },
     })
 
@@ -56,7 +56,7 @@ export const dynamodb = {
 
   async getAllPredictions() {
     const command = new ScanCommand({
-      TableName: process.env.DYNAMODB_TABLE_NAME || "baby-raffle-predictions",
+      TableName: process.env.DYNAMODB_TABLE_NAME || process.env.NEXT_PUBLIC_DYNAMODB_TABLE_NAME || "baby-raffle-predictions",
     })
 
     const response = await docClient.send(command)
@@ -65,7 +65,7 @@ export const dynamodb = {
 
   async updateApprovalStatus(id: string, approved: boolean) {
     const command = new UpdateCommand({
-      TableName: process.env.DYNAMODB_TABLE_NAME || "baby-raffle-predictions",
+      TableName: process.env.DYNAMODB_TABLE_NAME || process.env.NEXT_PUBLIC_DYNAMODB_TABLE_NAME || "baby-raffle-predictions",
       Key: { id },
       UpdateExpression: "SET approved = :approved, updatedAt = :updatedAt",
       ExpressionAttributeValues: {
